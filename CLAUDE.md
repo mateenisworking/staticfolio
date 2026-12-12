@@ -1,70 +1,50 @@
-# OpenPage
+# Staticfolio
+
+A portfolio builder where the JSON document is the source of truth and published sites are fully static.
 
 ## What This Is
 
-A visual website builder where **JSON config is the source of truth**. Both humans (via visual editor) and AI agents (via JSON patches) can build websites. React app with 13 production-quality block components.
+Users sign in with Cloudflare, pick a designed portfolio template, edit their content in a live editor that renders the real static output, and publish to a Cloudflare Pages project in their own account.
 
 ## Tech Stack
 
-- **Vite + React 19 + TypeScript**
-- **Tailwind CSS v4** + shadcn/ui patterns
-- **Zustand + immer** for state management
-- **React Router v7** for routing
-- **@dnd-kit** for drag-and-drop
-- **sonner** for toasts, **lucide-react** for icons
-
-## Project Structure
-
-```
-src/
-  routes/        Dashboard, Editor, Components, Deploy, Settings, NotFound
-  layout/        AppLayout, TopNav, ErrorBoundary
-  editor/        EditorLayout, Canvas, CanvasToolbar, LayersPanel, AgentPanel,
-                 JsonDrawer, RightSidebar, PropertiesPanel, VersionHistory
-  blocks/        registry.tsx, types.ts, BlockWrapper.tsx
-    hero/        HeroCentered, HeroSplit, HeroGradient
-    features/    FeaturesGrid, FeaturesList
-    pricing/     PricingSimple, PricingComparison
-    cta/         CtaSimple, CtaSplit
-    footer/      FooterSimple, FooterMultiColumn, FooterMinimal
-    navbar/      NavbarDefault
-    testimonials/ TestimonialsCards, TestimonialsCarousel
-    stats/       StatsGrid, StatsBar
-    faq/         FaqAccordion
-    team/        TeamGrid
-    contact/     ContactForm
-    newsletter/  NewsletterSimple
-    logocloud/   LogoCloudDefault
-  store/         configStore (site JSON + undo/redo), editorStore (UI state), projectsStore (projects + localStorage)
-  lib/           utils, block-metadata, useKeyboardShortcuts
-```
-
-## Key Architecture
-
-- **configStore**: Zustand + immer. Holds site JSON config and full undo/redo stack.
-- **Block Registry**: Maps block type string to React component. `renderBlock(config)` resolves and renders.
-- **BlockWrapper**: Shared selection/hover/type-tag UI around each block in editor mode.
-- **Sidebar editing**: Right sidebar has dynamic property inputs per block type. Changes update store, canvas re-renders.
+- **Vite + React 19 + TypeScript**, Tailwind CSS v4, Zustand-free React state
+- **Express + PostgreSQL** (`server/`), tsx for TypeScript execution
+- **@dnd-kit** for section reordering, **sonner** for toasts, **lucide-react** icons
+- Shared framework-free renderer in `shared/portfolio/` used by both editor preview and deployment
 
 ## Commands
 
 ```bash
-npm run dev      # Start dev server
-npm run build    # TypeScript check + Vite build
-npm run preview  # Preview production build
+npm run dev             # Vite dev server on :5173 (proxies /api)
+npm run dev:api         # API on :8787
+npm run build           # tsc -b + vite build
+npm run typecheck:server
+npm test                # vitest
+npm run lint
+docker compose -f docker-compose.base44.yml up -d --build
 ```
 
-## Design Tokens
+## Structure
 
-All from wireframes.html:
-- Backgrounds: bg-0 (#09090b) through bg-5 (#303036)
-- Green accent: #22c55e (--color-green)
-- Fonts: DM Sans (body), JetBrains Mono (code), Space Grotesk (display)
+```
+shared/portfolio/   types, document normalization, themes, section renderers, templates, static renderer
+server/             Express app, auth/session/CSRF, Cloudflare OAuth + Pages deploy, Stripe, PostgreSQL
+src/routes/         Landing, Login, Dashboard, Templates, Editor, Publish, Settings
+src/editor/         usePortfolioEditor (autosave/undo/conflict), PreviewFrame, SidePanels, content editors
+```
 
 ## Conventions
 
-- Dark theme only (no light mode)
-- Green (#22c55e) is the sole accent color
-- All blocks are Tailwind-only, no external CSS
-- Block components receive `{ block: BlockConfig }` as props
-- Use `@/` import alias for all src/ imports
+- The portfolio document is the single source of truth: `content` (portable) + `presentation` (template/theme/sections).
+- Never render user content without `esc()`; never accept a non-`http(s)` URL.
+- The published site must stay static: no `/api` calls, no runtime backend, no framework JS.
+- Every portfolio query must be scoped by `user_id`.
+- Add a template by adding one file in `shared/portfolio/templates/` and registering it in `templates/index.ts`.
+- Design tokens live in `src/index.css` (app) and `shared/portfolio/theme.ts` (published sites).
+
+## Verification
+
+- `npm test` covers renderer output, normalization, crypto, OAuth URL, webhook signatures and zip export.
+- `npm run build` must pass before shipping.
+- Cloudflare publishing needs a real OAuth client; without it the UI reports the missing configuration rather than faking a deploy.

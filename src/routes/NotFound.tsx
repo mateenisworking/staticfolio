@@ -1,18 +1,19 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { LogoMark } from '@/components/Logo'
 
 export function NotFound() {
   return (
-    <div className="h-full flex flex-col items-center justify-center gap-4 text-center">
-      <div className="text-6xl font-bold text-text-3 font-display">404</div>
-      <p className="text-text-2 text-sm">This page doesn't exist.</p>
-      <Link
-        to="/"
-        className="flex items-center gap-2 px-4 py-2 rounded-md bg-bg-3 border border-border-default text-text-1 text-sm hover:bg-bg-4 transition-colors"
-      >
-        <ArrowLeft size={14} />
-        Back to Dashboard
-      </Link>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-6 text-center">
+      <LogoMark size={40} />
+      <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-faint">404</p>
+      <h1 className="display mt-3 text-[34px]">This page doesn’t exist.</h1>
+      <p className="mt-2 max-w-sm text-[13px] text-muted">
+        The link may be old, or the portfolio may have moved. Your work is safe.
+      </p>
+      <div className="mt-6 flex gap-2">
+        <Link to="/dashboard" className="btn btn-primary">Go to dashboard</Link>
+        <Link to="/" className="btn btn-ghost">Home</Link>
+      </div>
     </div>
   )
 }

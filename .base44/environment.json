@@ -1,0 +1,44 @@
+{
+  "previewPort": 3000,
+  "healthPath": "/",
+  "startCommand": "docker compose -f docker-compose.base44.yml up -d",
+  "secrets": [
+    {
+      "name": "SESSION_SECRET",
+      "description": "Signs session cookies and OAuth state. A development placeholder is generated so the app can boot.",
+      "requiredAtBoot": true,
+      "generatedForDevelopment": true
+    },
+    {
+      "name": "TOKEN_ENCRYPTION_KEY",
+      "description": "AES-256-GCM key that encrypts stored Cloudflare tokens at rest. A development placeholder is generated so the app can boot.",
+      "requiredAtBoot": true,
+      "generatedForDevelopment": true
+    },
+    {
+      "name": "CLOUDFLARE_CLIENT_ID",
+      "description": "OAuth client id from a Cloudflare API-created OAuth client (dash.cloudflare.com → My Profile → API Tokens → OAuth clients). Required for Cloudflare sign-in and publishing.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "CLOUDFLARE_CLIENT_SECRET",
+      "description": "OAuth client secret paired with CLOUDFLARE_CLIENT_ID. Required for Cloudflare sign-in and publishing.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "STRIPE_SECRET_KEY",
+      "description": "Stripe secret key (dashboard.stripe.com → Developers → API keys). Required for Pro subscriptions.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "STRIPE_PRICE_ID",
+      "description": "Stripe recurring price id for the $19/month Pro plan. Required for Pro subscriptions.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "STRIPE_WEBHOOK_SECRET",
+      "description": "Signing secret for the Stripe webhook at /api/billing/webhook (checkout.session.completed and customer.subscription.* events).",
+      "requiredAtBoot": false
+    }
+  ]
+}
