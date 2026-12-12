@@ -5,7 +5,9 @@ import { requireUser } from '../auth'
 import { countPortfolios, entitlementsForUser, isPro, getSubscription } from '../entitlements'
 import { createDocument, normalizeDocument, applyTemplate, isSampleContent, type PortfolioDocument } from '../../shared/portfolio'
 import { renderPortfolio } from '../../shared/portfolio/render'
-import { getTemplate, isTemplateId, templates } from '../../shared/portfolio/templates'
+import { getTemplate, isTemplateId, templates, templatesForProfession } from '../../shared/portfolio/templates'
+import { getProfession, isProfessionId } from '../../shared/portfolio/professions'
+import type { ProfessionId } from '../../shared/portfolio/types'
 import { deployPortfolio, addCustomDomain, getCustomDomain, deleteCustomDomain, CloudflareError } from '../cloudflare'
 import { rateLimit } from '../rate-limit'
 import { createZip } from '../zip'
@@ -30,11 +32,15 @@ interface PortfolioExtras {
   domain_status?: string | null
 }
 
-function serialize(row: PortfolioRow & PortfolioExtras, includeDocument = false) {
+export function serializePortfolio(row: PortfolioRow & PortfolioExtras, includeDocument = false) {
+  const template = getTemplate(row.template_id)
+  const professionId = (row.profession_id && isProfessionId(row.profession_id) ? row.profession_id : template.professionId) as ProfessionId
   return {
     id: row.id,
     name: row.name,
     templateId: row.template_id,
+    professionId,
+    isPrimary: Boolean(row.is_primary),
     revision: row.revision,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -47,6 +53,8 @@ function serialize(row: PortfolioRow & PortfolioExtras, includeDocument = false)
   }
 }
 
+const serialize = serializePortfolio
+
 portfolioRouter.use('/api/portfolios', requireUser)
 
 portfolioRouter.get('/api/templates', (_req, res) => {
@@ -54,7 +62,8 @@ portfolioRouter.get('/api/templates', (_req, res) => {
     templates: templates.map((t) => ({
       id: t.id,
       name: t.name,
-      category: t.category,
+      professionId: t.professionId,
+      professionLabel: getProfession(t.professionId).label,
       description: t.description,
       tagline: t.tagline,
       tags: t.tags,
@@ -85,7 +94,7 @@ portfolioRouter.get('/api/portfolios', async (req, res, next) => {
        FROM portfolios p
        LEFT JOIN LATERAL (SELECT status FROM deployments WHERE portfolio_id = p.id ORDER BY created_at DESC LIMIT 1) d ON true
        LEFT JOIN LATERAL (SELECT domain, status FROM custom_domains WHERE portfolio_id = p.id ORDER BY created_at ASC LIMIT 1) cd ON true
-       WHERE p.user_id = $1 ORDER BY p.updated_at DESC`,
+       WHERE p.user_id = $1 ORDER BY p.is_primary DESC, p.updated_at DESC`,
       [req.user!.id],
     )
     res.json({ portfolios: result.rows.map((row) => serialize(row)) })
@@ -99,22 +108,28 @@ portfolioRouter.post(
   rateLimit({ name: 'portfolio-create', windowMs: 60 * 60 * 1000, max: 60 }),
   async (req, res, next) => {
     try {
-      const templateId = typeof req.body?.templateId === 'string' && isTemplateId(req.body.templateId) ? req.body.templateId : 'atelier'
+      const profession = getProfession(
+        isProfessionId(req.body?.professionId) ? req.body.professionId : req.user!.profession_id ?? undefined,
+      )
+      const suggested = templatesForProfession(profession.id)[0] ?? getTemplate('atelier')
+      const templateId =
+        typeof req.body?.templateId === 'string' && isTemplateId(req.body.templateId) ? req.body.templateId : suggested.id
       const entitlements = await entitlementsForUser(req.user!.id)
       const existing = await countPortfolios(req.user!.id)
       if (existing >= entitlements.maxPortfolios) {
         fail(res, 402, 'Your free plan includes one portfolio. Upgrade to Pro to create more.')
         return
       }
-      const doc = createDocument(templateId)
+      const doc = createDocument(templateId, { professionId: profession.id })
       const template = getTemplate(templateId)
       const name =
         (typeof req.body?.name === 'string' && req.body.name.trim().slice(0, 80)) ||
         (doc.content.profile.name ? `${doc.content.profile.name} — Portfolio` : `${template.name} Portfolio`)
       const id = crypto.randomUUID()
       const inserted = await pool.query<PortfolioRow>(
-        `INSERT INTO portfolios (id, user_id, name, document, template_id) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-        [id, req.user!.id, name, JSON.stringify(doc), templateId],
+        `INSERT INTO portfolios (id, user_id, name, document, template_id, profession_id, is_primary)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        [id, req.user!.id, name, JSON.stringify(doc), templateId, profession.id, existing === 0],
       )
       res.status(201).json({ portfolio: serialize(inserted.rows[0], true) })
     } catch (err) {
@@ -154,9 +169,17 @@ portfolioRouter.put(
       const document = normalizeDocument(req.body?.document)
       const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 80) : row.name
       const updated = await pool.query<PortfolioRow>(
-        `UPDATE portfolios SET document = $1, name = $2, template_id = $3, revision = revision + 1, updated_at = now()
-         WHERE id = $4 AND user_id = $5 AND revision = $6 RETURNING *`,
-        [JSON.stringify(document), name || row.name, document.presentation.templateId, row.id, req.user!.id, revision],
+        `UPDATE portfolios SET document = $1, name = $2, template_id = $3, profession_id = $4, revision = revision + 1, updated_at = now()
+         WHERE id = $5 AND user_id = $6 AND revision = $7 RETURNING *`,
+        [
+          JSON.stringify(document),
+          name || row.name,
+          document.presentation.templateId,
+          document.professionId,
+          row.id,
+          req.user!.id,
+          revision,
+        ],
       )
       if (!updated.rows[0]) {
         const current = await pool.query<PortfolioRow>('SELECT * FROM portfolios WHERE id = $1 AND user_id = $2', [row.id, req.user!.id])
@@ -221,8 +244,16 @@ portfolioRouter.post('/api/portfolios/:id/duplicate', async (req, res, next) => 
       return
     }
     const inserted = await pool.query<PortfolioRow>(
-      `INSERT INTO portfolios (id, user_id, name, document, template_id) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [crypto.randomUUID(), req.user!.id, `${row.name} (copy)`.slice(0, 80), JSON.stringify(row.document), row.template_id],
+      `INSERT INTO portfolios (id, user_id, name, document, template_id, profession_id, is_primary)
+       VALUES ($1,$2,$3,$4,$5,$6,false) RETURNING *`,
+      [
+        crypto.randomUUID(),
+        req.user!.id,
+        `${row.name} (copy)`.slice(0, 80),
+        JSON.stringify(row.document),
+        row.template_id,
+        row.profession_id,
+      ],
     )
     res.status(201).json({ portfolio: serialize(inserted.rows[0], true) })
   } catch (err) {

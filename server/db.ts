@@ -106,6 +106,21 @@ CREATE TABLE IF NOT EXISTS login_events (
   ip TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+/* One professional identity per account, and one primary portfolio. */
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profession_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_answers JSONB;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_completed_at TIMESTAMPTZ;
+ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS profession_id TEXT;
+ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS is_primary BOOLEAN NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX IF NOT EXISTS portfolios_one_primary_idx ON portfolios(user_id) WHERE is_primary;
+
+/* Give existing accounts a primary portfolio (their oldest one). */
+UPDATE portfolios p SET is_primary = true
+WHERE p.id = (
+  SELECT id FROM portfolios WHERE user_id = p.user_id ORDER BY created_at ASC LIMIT 1
+)
+AND NOT EXISTS (SELECT 1 FROM portfolios WHERE user_id = p.user_id AND is_primary);
 `
 
 export async function migrate(): Promise<void> {
@@ -141,6 +156,9 @@ export interface UserRow {
   cf_user_id: string | null
   email: string | null
   name: string | null
+  profession_id: string | null
+  onboarding_answers: unknown
+  onboarding_completed_at: string | null
   created_at: string
 }
 
@@ -161,6 +179,8 @@ export interface PortfolioRow {
   name: string
   document: unknown
   template_id: string
+  profession_id: string | null
+  is_primary: boolean
   revision: number
   cf_project_name: string | null
   published_url: string | null

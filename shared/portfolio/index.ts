@@ -1,5 +1,6 @@
 export * from './types'
 export * from './theme'
+export * from './professions'
 export * from './document'
 export * from './render'
 export * from './templates'

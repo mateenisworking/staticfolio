@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useMemo } from 'react'
-import { ArrowRight, ArrowUpRight, Check, Cloud, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, Sparkles } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { ScaledPreview } from '@/components/ScaledPreview'
 import { useSession } from '@/lib/session'
 import { templates } from '@shared/portfolio/templates'
+import { getProfession } from '@shared/portfolio/professions'
 import { createDocument } from '@shared/portfolio/document'
 import { renderPortfolio } from '@shared/portfolio/render'
 
@@ -41,7 +42,7 @@ function ShowcaseCard({
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-3 px-0.5">
           <p className="text-[13px] font-medium">{template.name}</p>
-          <p className="text-[11.5px] text-faint">{template.category}</p>
+          <p className="text-[11.5px] text-faint">{getProfession(template.professionId).label}</p>
         </div>
       </div>
     </Link>
@@ -51,8 +52,8 @@ function ShowcaseCard({
 const benefits = [
   {
     n: '01',
-    title: 'A real design, not a blank canvas',
-    body: 'Six templates drawn for photographers, designers, engineers, writers and independent creatives. Pick the closest starting point and replace the words with your own.',
+    title: 'Designed for what you actually do',
+    body: 'Video editors get showreels and film grids. Photographers get galleries. Developers get projects, stacks and live links. Each design starts from the sections your profession actually needs.',
   },
   {
     n: '02',
@@ -61,19 +62,19 @@ const benefits = [
   },
   {
     n: '03',
-    title: 'Published on your infrastructure',
-    body: 'Every portfolio is exported as a single, fast static page and deployed to Cloudflare Pages in your own account. No runtime, no lock-in, no badge you cannot remove.',
+    title: 'One professional home',
+    body: 'Your portfolio sits at the centre: your identity, your work, your design, your address online. Additional portfolios exist if you need them, but they never get in the way.',
   },
 ]
 
 const steps = [
-  { n: '01', title: 'Sign in', body: 'Connect Cloudflare once. Staticfolio asks only for the Pages access it needs to publish.' },
-  { n: '02', title: 'Choose a design', body: 'Browse real, fully rendered templates and start from the one that already feels like you.' },
+  { n: '01', title: 'Tell us what you do', body: 'A short visual setup asks your profession, what you want to showcase and your name. No long questionnaire.' },
+  { n: '02', title: 'See your designs', body: 'We show the designs built for your profession first, with your answers already in the preview.' },
   { n: '03', title: 'Make it yours', body: 'Write your story, add projects, tune the palette. Every change saves as you go.' },
-  { n: '04', title: 'Publish', body: 'Your site is generated as static files and deployed to your own Cloudflare Pages project.' },
+  { n: '04', title: 'Publish', body: 'Put your portfolio online in one step, then keep it current whenever your work changes.' },
 ]
 
-const categories = ['Photography', 'Design', 'Engineering', 'Creative', 'Personal', 'Video']
+const categories = ['Video editing', 'Content creation', 'Graphic design', 'UI/UX', 'Development', 'Photography', 'Social media', 'Marketing', 'Motion & 3D', 'Writing', 'Automation', 'Freelance']
 
 export function Landing() {
   const { data } = useSession()
@@ -94,7 +95,7 @@ export function Landing() {
             <nav className="hidden items-center gap-7 text-[13.5px] text-ink-2 md:flex">
               <a href="#templates" className="transition-colors hover:text-ink">Templates</a>
               <a href="#how" className="transition-colors hover:text-ink">How it works</a>
-              <a href="#infrastructure" className="transition-colors hover:text-ink">Infrastructure</a>
+              <a href="#infrastructure" className="transition-colors hover:text-ink">Your portfolio</a>
               <a href="#pricing" className="transition-colors hover:text-ink">Pricing</a>
             </nav>
           </div>
@@ -117,14 +118,14 @@ export function Landing() {
         <div className="mx-auto w-full max-w-[1240px] px-5 pt-14 text-center md:px-8 md:pt-20">
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[11.5px] font-medium text-ink-2 shadow-[0_1px_0_rgba(11,13,16,0.03)]">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            Portfolio websites, published on your own Cloudflare
+            Portfolio designs built around your profession
           </span>
           <h1 className="display-tight mx-auto mt-6 max-w-[19ch] text-balance text-[46px] sm:text-[60px] md:text-[74px] lg:text-[82px]">
             A portfolio as good as your work.
           </h1>
           <p className="mx-auto mt-5 max-w-[600px] text-balance text-[16px] leading-relaxed text-muted md:text-[17.5px]">
-            Start from a designed template, make it yours in a live editor, and publish a fast, static site to your own
-            Cloudflare account.
+            Tell us what you do, choose a design built for that work, and publish a professional portfolio that already
+            feels like you.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
             <Link to={startHref} className="btn btn-accent btn-lg">
@@ -136,7 +137,7 @@ export function Landing() {
             </a>
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-[12.5px] text-muted">
-            {['Free to start', 'No lock-in', 'Your own domain', 'Static by default'].map((item) => (
+            {['Free to start', 'Designed by profession', 'Your own domain', 'Edit anything later'].map((item) => (
               <span key={item} className="inline-flex items-center gap-1.5">
                 <Check size={13} className="text-accent" /> {item}
               </span>
@@ -191,11 +192,11 @@ export function Landing() {
           </div>
           <div className="md:pb-1.5">
             <p className="max-w-[420px] text-[14.5px] leading-relaxed text-muted">
-              Every template is a complete, considered portfolio — typography, spacing, colour and layout resolved
+              Every design is a complete, considered portfolio — typography, spacing, colour and layout resolved
               before you add a word. Switch designs later and your content comes with you.
             </p>
             <Link to="/templates" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-accent hover:text-accent-hover">
-              Browse all six templates <ArrowUpRight size={14} />
+              Browse designs by profession <ArrowUpRight size={14} />
             </Link>
           </div>
         </div>
@@ -216,7 +217,7 @@ export function Landing() {
                   <p className="mt-1 max-w-[34ch] text-[12.5px] leading-relaxed text-muted">{template.description}</p>
                 </div>
                 <span className="mt-1 shrink-0 rounded-full border border-line px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted">
-                  {template.category}
+                  {getProfession(template.professionId).short}
                 </span>
               </div>
             </Link>
@@ -285,20 +286,19 @@ export function Landing() {
       <section id="infrastructure" className="scroll-mt-20 bg-night text-white">
         <div className="mx-auto grid w-full max-w-[1240px] gap-12 px-5 py-20 md:grid-cols-[1.05fr_0.95fr] md:items-center md:px-8 md:py-28">
           <div>
-            <p className="mb-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Bring your own Cloudflare</p>
+            <p className="mb-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">One portfolio</p>
             <h2 className="display text-[36px] leading-[1.04] md:text-[54px]">
-              We build the editor.
+              Your work, in one place.
               <br />
-              <span className="text-white/50">You own the website.</span>
+              <span className="text-white/50">Not a folder of websites.</span>
             </h2>
             <p className="mt-6 max-w-[480px] text-[14.5px] leading-relaxed text-white/60">
-              Staticfolio never hosts your portfolio. When you publish, your site is generated as static files and
-              uploaded to a Cloudflare Pages project in your own account. Cancel tomorrow and the site stays online, on
-              your domain, under your control.
+              Staticfolio is built around a single professional portfolio: your identity, your projects, your design and
+              your address on the internet. Add another only if you genuinely need one — the first one is the product.
             </p>
             <div className="mt-9 flex flex-wrap gap-2.5">
               <Link to={startHref} className="btn btn-white">
-                {data?.user ? 'Open your dashboard' : 'Start with Cloudflare'}
+                {data?.user ? 'Open your portfolio' : 'Build your portfolio'}
                 <ArrowRight size={15} />
               </Link>
               <a href="#pricing" className="btn border-white/20 text-white hover:border-white/50 hover:bg-white/5">
@@ -307,25 +307,38 @@ export function Landing() {
             </div>
           </div>
           <div className="rounded-[16px] border border-white/10 bg-white/[0.035] p-6 md:p-7">
-            <div className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.16em] text-white/40">
-              <Cloud size={13} /> Deployment target
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.16em] text-white/40">
+                <Sparkles size={13} className="text-accent" /> Your portfolio
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 text-[10px] text-white/70">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80]" /> Live
+              </span>
             </div>
-            <dl className="mt-6 space-y-0 text-[13px]">
+            <div className="mt-6 flex items-center gap-4 border-b border-white/10 pb-5">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 font-display text-[16px] font-semibold text-white">
+                MV
+              </span>
+              <div>
+                <p className="font-display text-[18px] font-semibold tracking-[-0.02em] text-white">Mara Voss</p>
+                <p className="mt-0.5 text-[12px] text-white/55">Documentary photographer</p>
+              </div>
+            </div>
+            <dl className="space-y-0 text-[13px]">
               {[
-                ['Account', 'your-team.cloudflare.com'],
-                ['Project', 'yourname-portfolio'],
-                ['Output', 'Static HTML · inlined CSS'],
-                ['Domain', 'yourname.com (yours)'],
-                ['Runtime', 'None — no backend required'],
+                ['Design', 'Lumen'],
+                ['Work', '18 projects'],
+                ['Address', 'maravoss.com'],
+                ['Published', 'Today'],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-6 border-b border-white/10 py-3 last:border-b-0">
                   <dt className="text-white/40">{k}</dt>
-                  <dd className="text-right font-mono text-[11.5px] text-white/85">{v}</dd>
+                  <dd className="text-right text-[12px] text-white/85">{v}</dd>
                 </div>
               ))}
             </dl>
             <p className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-[11.5px] text-white/40">
-              <Sparkles size={12} className="text-accent" /> Published sites never call Staticfolio.
+              <Check size={12} className="text-accent" /> Every change saves as you work.
             </p>
           </div>
         </div>
@@ -349,7 +362,7 @@ export function Landing() {
             <p className="display mt-3 text-[42px]">$0</p>
             <p className="mt-1 text-[12.5px] text-muted">Everything you need for one portfolio.</p>
             <ul className="mt-7 flex-1 space-y-2.5 text-[13px] text-ink-2">
-              {['One portfolio', 'All six templates', 'Cloudflare Pages publishing', 'Live editor and autosave', 'Static export, any time'].map((item) => (
+              {['One professional portfolio', 'Every profession design', 'Publishing included', 'Live editor and autosave', 'Your own domain ready'].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
                   <Check size={14} className="shrink-0 text-accent" /> {item}
                 </li>
@@ -368,7 +381,7 @@ export function Landing() {
             </p>
             <p className="mt-1 text-[12.5px] text-muted">For people with more than one thing to show.</p>
             <ul className="mt-7 flex-1 space-y-2.5 text-[13px] text-ink-2">
-              {['Unlimited portfolios', 'Custom domains', 'No Staticfolio badge', 'All future templates', 'Everything in Free'].map((item) => (
+              {['Additional portfolios', 'Custom domains', 'No Staticfolio badge', 'All future designs', 'Everything in Free'].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
                   <Check size={14} className="shrink-0 text-accent" /> {item}
                 </li>
@@ -386,10 +399,10 @@ export function Landing() {
         <div className="mx-auto flex w-full max-w-[1240px] flex-col items-start gap-8 px-5 py-16 md:flex-row md:items-center md:justify-between md:px-8 md:py-20">
           <div>
             <h2 className="display max-w-[18ch] text-[34px] leading-[1.04] md:text-[46px]">
-              Your next portfolio starts with a template.
+              Your portfolio is already waiting.
             </h2>
             <p className="mt-3 max-w-[440px] text-[14px] leading-relaxed text-white/75">
-              Free to start, fast to publish, and yours to keep.
+              Answer three short questions, choose a design for your work, and start from a portfolio that already fits.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -397,7 +410,7 @@ export function Landing() {
               {ctaLabel} <ArrowRight size={16} />
             </Link>
             <Link to="/templates" className="btn btn-lg border-white/30 text-white hover:border-white/70 hover:bg-white/10">
-              See templates
+              Browse designs
             </Link>
           </div>
         </div>
@@ -418,10 +431,10 @@ export function Landing() {
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Product</p>
               <ul className="mt-4 space-y-2.5 text-[12.5px] text-ink-2">
-                <li><a href="#templates" className="hover:text-accent">Templates</a></li>
+                <li><a href="#templates" className="hover:text-accent">Designs</a></li>
                 <li><a href="#how" className="hover:text-accent">How it works</a></li>
                 <li><a href="#pricing" className="hover:text-accent">Pricing</a></li>
-                <li><a href="#infrastructure" className="hover:text-accent">Infrastructure</a></li>
+                <li><a href="#infrastructure" className="hover:text-accent">Your portfolio</a></li>
               </ul>
             </div>
             <div>
@@ -434,16 +447,16 @@ export function Landing() {
               </ul>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Published with</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">The details</p>
               <ul className="mt-4 space-y-2.5 text-[12.5px] text-ink-2">
-                <li className="inline-flex items-center gap-2"><Cloud size={13} className="text-muted" /> Cloudflare Pages</li>
-                <li className="inline-flex items-center gap-2"><Check size={13} className="text-muted" /> Static output</li>
-                <li className="inline-flex items-center gap-2"><Check size={13} className="text-muted" /> No runtime</li>
+                <li className="inline-flex items-center gap-2"><Check size={13} className="text-muted" /> Built for professionals</li>
+                <li className="inline-flex items-center gap-2"><Check size={13} className="text-muted" /> One portfolio at the centre</li>
+                <li className="inline-flex items-center gap-2"><Check size={13} className="text-muted" /> Yours to keep</li>
               </ul>
             </div>
           </div>
           <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-[11.5px] text-faint sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} Staticfolio. Your portfolio, your infrastructure.</p>
+            <p>© {new Date().getFullYear()} Staticfolio. A professional home for your work.</p>
             <p>Made for work that deserves to be seen.</p>
           </div>
         </div>

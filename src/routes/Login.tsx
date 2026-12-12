@@ -58,19 +58,19 @@ export function Login() {
         />
         <Logo to="/" tone="white" />
         <div className="relative max-w-[440px]">
-          <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">Portfolio websites</p>
+          <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">Your professional home</p>
           <p className="display text-[42px] leading-[1.02] xl:text-[50px]">
-            The portfolio you keep, on infrastructure you own.
+            One portfolio. Built around your work.
           </p>
           <p className="mt-6 max-w-[380px] text-[14px] leading-relaxed text-white/55">
-            Staticfolio turns a designed template into a static website in your own Cloudflare Pages account. No
-            lock-in, no runtime, no surprises.
+            Answer a few questions, choose a design made for your profession, and publish a portfolio that already
+            feels like you.
           </p>
         </div>
         <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-[11px] uppercase tracking-[0.14em] text-white/35">
-          <span className="inline-flex items-center gap-2"><ShieldCheck size={13} /> Static output</span>
-          <span className="inline-flex items-center gap-2"><Lock size={13} /> Encrypted tokens</span>
-          <span className="inline-flex items-center gap-2"><Cloud size={13} /> Your Cloudflare</span>
+          <span className="inline-flex items-center gap-2"><ShieldCheck size={13} /> Private by default</span>
+          <span className="inline-flex items-center gap-2"><Lock size={13} /> Secure sign-in</span>
+          <span className="inline-flex items-center gap-2"><Cloud size={13} /> Your own address</span>
         </div>
       </div>
 
@@ -85,7 +85,7 @@ export function Login() {
             <p className="label mb-3">Sign in</p>
             <h1 className="display text-[34px] leading-[1.05] md:text-[38px]">Welcome to Staticfolio.</h1>
             <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
-              Staticfolio uses Cloudflare for sign-in and publishing. Your account, your projects, your domain.
+              Sign in to build and manage your professional portfolio. Publishing connects once to your own account.
             </p>
 
             {error && (

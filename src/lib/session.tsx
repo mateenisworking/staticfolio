@@ -6,6 +6,8 @@ export interface SessionUser {
   id: string
   email: string | null
   name: string | null
+  professionId: string | null
+  onboardingCompleted: boolean
 }
 
 export interface CloudflareAccount {
@@ -33,6 +35,7 @@ export interface SessionData {
   }
   entitlements: Entitlements | null
   portfolioCount: number
+  primaryPortfolioId?: string | null
   billingConfigured?: boolean
   priceMonthlyCents?: number
 }

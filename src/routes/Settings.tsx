@@ -63,8 +63,8 @@ export function Settings() {
   return (
     <div className="mx-auto w-full max-w-[880px] px-5 py-10 md:px-8 md:py-14">
       <p className="label mb-3">Settings</p>
-      <h1 className="display text-[32px] leading-[1.05] md:text-[42px]">Account & infrastructure</h1>
-      <p className="mt-2.5 text-[13px] text-muted">Manage your identity, Cloudflare connection and subscription.</p>
+      <h1 className="display text-[32px] leading-[1.05] md:text-[42px]">Account & settings</h1>
+      <p className="mt-2.5 text-[13px] text-muted">Manage your identity, connected account and subscription.</p>
 
       <section className="card mt-10 p-5 md:p-6">
         <div className="flex items-start justify-between gap-4">
@@ -102,7 +102,7 @@ export function Settings() {
             <div>
               <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em]">Cloudflare</h2>
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
-                {accounts.length ? 'Connected — Staticfolio can publish to your Pages account.' : 'Not connected.'}
+                {accounts.length ? 'Connected — your portfolio can be published.' : 'Not connected yet.'}
               </p>
             </div>
           </div>
@@ -115,9 +115,7 @@ export function Settings() {
               <div key={account.id} className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-line bg-surface-2 px-3 py-2.5">
                 <span className="text-[12.5px] font-medium">{account.name}</span>
                 <span className="font-mono text-[10.5px] text-faint">{account.id}</span>
-                {account.expiresAt && (
-                  <span className="ml-auto text-[10.5px] text-faint">token renews automatically</span>
-                )}
+                {account.expiresAt && <span className="ml-auto text-[10.5px] text-faint">Access renews automatically</span>}
               </div>
             ))}
           </div>
@@ -221,10 +219,10 @@ export function Settings() {
       </section>
 
       <section className="mt-4 rounded-[12px] border border-line bg-surface-2 p-5 md:p-6">
-        <h2 className="font-display text-[13.5px] font-semibold tracking-[-0.01em]">How publishing works</h2>
+        <h2 className="font-display text-[13.5px] font-semibold tracking-[-0.01em]">About your portfolio</h2>
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-          Your portfolio is generated as static files and uploaded to a Cloudflare Pages project in the account you
-          connected. Staticfolio never hosts your site and the published page makes no requests back to us.
+          Your portfolio is published to the account you connected and stays online on your own address. You can keep
+          editing and publish again whenever your work changes.
         </p>
       </section>
     </div>

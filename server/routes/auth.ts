@@ -39,16 +39,23 @@ authRouter.get('/api/me', async (req, res, next) => {
       res.json({ user: null, cloudflare: { connected: false, accounts: [] }, entitlements: null, portfolioCount: 0 })
       return
     }
-    const [accounts, entitlements, count] = await Promise.all([
+    const [accounts, entitlements, count, primary] = await Promise.all([
       pool.query<CloudflareAccountRow>(
         'SELECT id, cf_account_id, name, scope, token_expires_at FROM cloudflare_accounts WHERE user_id = $1 ORDER BY created_at ASC',
         [req.user.id],
       ),
       entitlementsForUser(req.user.id),
       countPortfolios(req.user.id),
+      pool.query<{ id: string }>('SELECT id FROM portfolios WHERE user_id = $1 AND is_primary LIMIT 1', [req.user.id]),
     ])
     res.json({
-      user: { id: req.user.id, email: req.user.email, name: req.user.name },
+      user: {
+        id: req.user.id,
+        email: req.user.email,
+        name: req.user.name,
+        professionId: req.user.profession_id,
+        onboardingCompleted: Boolean(req.user.onboarding_completed_at),
+      },
       cloudflare: {
         connected: accounts.rows.length > 0,
         configured: config.cloudflareConfigured,
@@ -61,6 +68,7 @@ authRouter.get('/api/me', async (req, res, next) => {
       },
       entitlements,
       portfolioCount: count,
+      primaryPortfolioId: primary.rows[0]?.id ?? null,
       billingConfigured: config.billingConfigured,
       priceMonthlyCents: config.stripe.priceMonthlyCents,
     })

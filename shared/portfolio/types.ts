@@ -5,46 +5,85 @@
  *  - `content`      structured portfolio data (reusable across templates)
  *  - `presentation` template, theme and section configuration
  *
- * The editor mutates the document, the renderer consumes it, and the
- * deployment pipeline turns it into static files. No template ever reads
- * the database shape directly.
+ * `professionId` records the professional identity the content was written
+ * for. Templates only decide how that content is presented, so switching
+ * design never destroys the work.
  */
 
 export const SCHEMA_VERSION = 1
 
+export type ProfessionId =
+  | 'video-editor'
+  | 'content-creator'
+  | 'graphic-designer'
+  | 'ui-ux-designer'
+  | 'developer'
+  | 'photographer'
+  | 'social-media-manager'
+  | 'digital-marketer'
+  | 'motion-designer'
+  | 'writer'
+  | 'ai-automation'
+  | 'freelancer'
+  | 'other'
+
 export type SectionId =
   | 'hero'
+  | 'showreel'
   | 'projects'
+  | 'videos'
+  | 'gallery'
   | 'about'
   | 'skills'
   | 'experience'
   | 'education'
   | 'services'
+  | 'process'
+  | 'campaigns'
+  | 'writing'
+  | 'automations'
+  | 'socials'
   | 'testimonials'
   | 'achievements'
   | 'contact'
 
 export const SECTION_LABELS: Record<SectionId, string> = {
   hero: 'Introduction',
+  showreel: 'Showreel',
   projects: 'Projects',
+  videos: 'Videos',
+  gallery: 'Gallery',
   about: 'About',
   skills: 'Skills',
   experience: 'Experience',
   education: 'Education',
   services: 'Services',
+  process: 'Process',
+  campaigns: 'Campaigns',
+  writing: 'Writing',
+  automations: 'Automations',
+  socials: 'Platforms',
   testimonials: 'Testimonials',
-  achievements: 'Achievements',
+  achievements: 'Recognition',
   contact: 'Contact',
 }
 
 export const SECTION_IDS: SectionId[] = [
   'hero',
+  'showreel',
   'projects',
+  'videos',
+  'gallery',
   'about',
   'skills',
   'experience',
   'education',
   'services',
+  'process',
+  'campaigns',
+  'writing',
+  'automations',
+  'socials',
   'testimonials',
   'achievements',
   'contact',
@@ -56,6 +95,15 @@ export interface SocialLink {
   url: string
 }
 
+/** A primary online platform, with the audience size that matters to the work. */
+export interface Platform {
+  id: string
+  label: string
+  handle: string
+  url: string
+  followers: string
+}
+
 export interface Profile {
   name: string
   title: string
@@ -65,7 +113,10 @@ export interface Profile {
   location: string
   email: string
   availability: string
+  /** A CV, media kit or press kit. */
   resumeUrl: string
+  /** The video that opens a showreel-led portfolio. */
+  showreelUrl: string
   socials: SocialLink[]
 }
 
@@ -80,6 +131,10 @@ export interface Project {
   videoUrl: string
   date: string
   client: string
+  /** The outcome or result, e.g. "+182% reach" or "61% faster". */
+  metric: string
+  /** The person's role, e.g. "Edit & colour" or "Design lead". */
+  role: string
   featured: boolean
 }
 
@@ -123,6 +178,7 @@ export interface PortfolioContent {
   testimonials: Testimonial[]
   achievements: string[]
   certifications: string[]
+  platforms: Platform[]
 }
 
 export interface ThemeSettings {
@@ -153,6 +209,8 @@ export interface PortfolioMeta {
 
 export interface PortfolioDocument {
   schemaVersion: number
+  /** The professional identity the content was written for. */
+  professionId: ProfessionId
   meta: PortfolioMeta
   content: PortfolioContent
   presentation: Presentation
@@ -162,6 +220,8 @@ export interface PortfolioSummary {
   id: string
   name: string
   templateId: string
+  professionId: ProfessionId
+  isPrimary: boolean
   revision: number
   createdAt: string
   updatedAt: string
@@ -183,6 +243,7 @@ export const emptyProfile: Profile = {
   email: '',
   availability: '',
   resumeUrl: '',
+  showreelUrl: '',
   socials: [],
 }
 
@@ -196,6 +257,7 @@ export const emptyContent: PortfolioContent = {
   testimonials: [],
   achievements: [],
   certifications: [],
+  platforms: [],
 }
 
 export function newId(prefix = 'i'): string {
@@ -215,6 +277,8 @@ export function emptyProject(): Project {
     videoUrl: '',
     date: '',
     client: '',
+    metric: '',
+    role: '',
     featured: false,
   }
 }
@@ -233,4 +297,8 @@ export function emptyService(): ServiceItem {
 
 export function emptyTestimonial(): Testimonial {
   return { id: newId('tst'), quote: '', author: '', role: '' }
+}
+
+export function emptyPlatform(): Platform {
+  return { id: newId('plt'), label: '', handle: '', url: '', followers: '' }
 }

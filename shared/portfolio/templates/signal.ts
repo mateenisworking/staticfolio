@@ -7,19 +7,20 @@ import type { PortfolioTemplate } from './types'
 export const signal: PortfolioTemplate = {
   id: 'signal',
   name: 'Signal',
-  category: 'Engineering',
-  description: 'A precise, technical layout built for shipped work.',
-  tagline: 'For engineers who document what they build.',
-  tags: ['Engineering', 'Light', 'Structured'],
+  professionId: 'developer',
+  description: 'A precise, technical layout built around shipped projects.',
+  tagline: 'For developers who let the work and the code speak.',
+  tags: ['Developer', 'Light', 'Structured'],
   defaultPalette: 'slate',
   defaultFont: 'technical',
   palettes: ['slate', 'porcelain', 'ink', 'forest'],
   fonts: ['technical', 'modern', 'grotesk'],
-  supportedSections: ['hero', 'projects', 'about', 'skills', 'experience', 'education', 'testimonials', 'contact'],
-  defaultSections: ['hero', 'projects', 'about', 'skills', 'experience', 'education', 'contact'],
+  supportedSections: ['hero', 'projects', 'about', 'skills', 'experience', 'education', 'achievements', 'contact'],
+  defaultSections: ['hero', 'projects', 'about', 'skills', 'experience', 'contact'],
   layout: {
-    hero: 'heroSplit',
-    projects: 'projectsList',
+    hero: 'heroDeveloper',
+    projects: 'projectsDev',
+    achievements: 'achievementsList',
     about: 'aboutProse',
     skills: 'skillsGrid',
     experience: 'experienceTimeline',
@@ -39,9 +40,9 @@ export const signal: PortfolioTemplate = {
 .t-signal .hero-title{font-size:clamp(34px,5.6vw,64px);letter-spacing:-.03em;line-height:1.02}
 .t-signal .hero-role{font-size:13px;color:var(--accent);letter-spacing:.02em;margin-top:10px}
 .t-signal .hero-intro{font-size:16px;max-width:48ch;margin-top:18px}
-.t-signal .hero-side{gap:14px}
-.t-signal .hero-portrait{border-radius:10px;aspect-ratio:1;object-fit:cover}
-.t-signal .hero-stats{border-top:1px solid var(--border);grid-template-columns:1fr 1fr;padding-top:14px}
+.t-signal .dev-panel{border-radius:10px;background:var(--surface-2,var(--surface));box-shadow:0 20px 50px -42px rgba(0,0,0,.4)}
+.t-signal .dev-stack li{border-radius:6px;font-family:var(--font-body)}
+.t-signal .dev-item strong{font-family:var(--font-body);font-size:15px}
 .t-signal .hero-stats dd{font-family:var(--font-body);font-size:16px;font-weight:600;margin-top:2px}
 .t-signal .sf-btn{border-radius:6px;font-size:13px;padding:10px 18px}
 .t-signal .sf-label{font-family:var(--font-body);display:flex;align-items:center;gap:10px;margin-bottom:18px}

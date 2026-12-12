@@ -1,7 +1,8 @@
 import type { PortfolioDocument, Profile, SectionId } from '@shared/portfolio/types'
 import { SECTION_LABELS } from '@shared/portfolio/types'
-import { AboutEditor, ContactEditor, ProfileEditor } from './editors/ProfileEditor'
-import { ProjectsEditor } from './editors/ProjectsEditor'
+import { AboutEditor, ContactEditor, ProfileEditor, ShowreelEditor } from './editors/ProfileEditor'
+import { ProjectsEditor, type ProjectKind } from './editors/ProjectsEditor'
+import { PlatformsEditor } from './editors/PlatformsEditor'
 import {
   AchievementsEditor,
   EducationEditor,
@@ -30,16 +31,44 @@ export function ContentPanel({
     })
   }
 
+  function projectsEditor(kind: ProjectKind) {
+    return (
+      <ProjectsEditor
+        kind={kind}
+        projects={content.projects}
+        onChange={(projects) =>
+          update((draft) => {
+            draft.content.projects = projects
+          })
+        }
+      />
+    )
+  }
+
   switch (section) {
     case 'hero':
       return <ProfileEditor profile={profile} onProfile={onProfile} />
+    case 'showreel':
+      return <ShowreelEditor profile={profile} onProfile={onProfile} />
     case 'projects':
+      return projectsEditor('project')
+    case 'videos':
+      return projectsEditor('video')
+    case 'gallery':
+      return projectsEditor('gallery')
+    case 'campaigns':
+      return projectsEditor('campaign')
+    case 'writing':
+      return projectsEditor('writing')
+    case 'automations':
+      return projectsEditor('automation')
+    case 'socials':
       return (
-        <ProjectsEditor
-          projects={content.projects}
-          onChange={(projects) =>
+        <PlatformsEditor
+          platforms={content.platforms}
+          onChange={(platforms) =>
             update((draft) => {
-              draft.content.projects = projects
+              draft.content.platforms = platforms
             })
           }
         />
@@ -96,6 +125,18 @@ export function ContentPanel({
     case 'services':
       return (
         <ServicesEditor
+          services={content.services}
+          onChange={(services) =>
+            update((draft) => {
+              draft.content.services = services
+            })
+          }
+        />
+      )
+    case 'process':
+      return (
+        <ServicesEditor
+          kind="process"
           services={content.services}
           onChange={(services) =>
             update((draft) => {

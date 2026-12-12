@@ -76,7 +76,14 @@ describe('portfolio document', () => {
 
   it('detects edited content', () => {
     const doc = createDocument('folio')
+    expect(isSampleContent(doc)).toBe(true)
+
+    // Onboarding personalises the name but keeps the sample projects, so the
+    // warning must stay until the work itself is replaced.
     doc.content.profile.name = 'Someone Else'
+    expect(isSampleContent(doc)).toBe(true)
+
+    doc.content.projects[0]!.title = 'A real project'
     expect(isSampleContent(doc)).toBe(false)
   })
 })

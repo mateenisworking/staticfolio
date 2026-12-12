@@ -9,6 +9,7 @@ import { Landing } from '@/routes/Landing'
 import { Login } from '@/routes/Login'
 import { Dashboard } from '@/routes/Dashboard'
 import { Templates } from '@/routes/Templates'
+import { Onboarding } from '@/routes/Onboarding'
 import { Editor } from '@/routes/Editor'
 import { Publish } from '@/routes/Publish'
 import { Settings } from '@/routes/Settings'
@@ -59,6 +60,14 @@ function AppRoutes() {
           <Route path="/publish/:id" element={<Publish />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
+        <Route
+          path="/onboarding"
+          element={
+            <RequireAuth>
+              <Onboarding />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/editor/:id"
           element={
