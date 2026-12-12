@@ -64,12 +64,12 @@ export const motion: PortfolioTemplate = {
 }
 
 /**
- * Form — 3D / motion designer, the quiet second direction.
+ * Volume — 3D / motion designer, the quiet second direction.
  * Sculptural whitespace, soft shadows, large calm type on a light canvas.
  */
 export const form3d: PortfolioTemplate = {
   id: 'form3d',
-  name: 'Form',
+  name: 'Volume',
   professionId: 'motion-designer',
   description: 'A calm, sculptural gallery layout with room around every piece.',
   tagline: 'For 3D artists whose work should be seen like objects in a room.',
