@@ -84,10 +84,12 @@ export function App() {
             toastOptions={{
               style: {
                 background: '#ffffff',
-                border: '1px solid #e5e0d6',
-                color: '#16150f',
+                border: '1px solid #e6e9ee',
+                color: '#0b0d10',
+                fontFamily: 'Figtree, system-ui, sans-serif',
                 fontSize: '13px',
                 borderRadius: '12px',
+                boxShadow: '0 18px 50px rgba(11,13,16,0.12)',
               },
             }}
           />

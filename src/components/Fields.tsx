@@ -16,11 +16,11 @@ export function Field({
 }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-[11.5px] font-medium text-ink-2">
+      <label htmlFor={htmlFor} className="text-[12px] font-medium text-ink-2">
         {label}
       </label>
       {children}
-      {hint && <p className="text-[11px] leading-snug text-faint">{hint}</p>}
+      {hint && <p className="text-[11px] leading-relaxed text-faint">{hint}</p>}
     </div>
   )
 }
@@ -94,14 +94,14 @@ export function Toggle({
         aria-label={label}
         onClick={() => onChange(!checked)}
         className={cn(
-          'relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors',
+          'relative mt-0.5 h-[22px] w-10 shrink-0 rounded-full border transition-colors',
           checked ? 'border-accent bg-accent' : 'border-line-strong bg-surface-2',
         )}
       >
         <span
           className={cn(
-            'absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform',
-            checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+            'absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
+            checked ? 'translate-x-[19px]' : 'translate-x-[3px]',
           )}
         />
       </button>

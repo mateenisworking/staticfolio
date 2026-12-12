@@ -15,7 +15,7 @@ export function StatusPill({ tone = 'neutral', children, className }: { tone?: T
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-[11px] font-medium leading-none',
         tones[tone],
         className,
       )}
@@ -41,18 +41,20 @@ export function PageHeader({
   title,
   description,
   actions,
+  className,
 }: {
   eyebrow?: string
   title: string
   description?: string
   actions?: ReactNode
+  className?: string
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
-      <div>
-        {eyebrow && <p className="label mb-2">{eyebrow}</p>}
-        <h1 className="display text-[32px] leading-[1.05] md:text-[40px]">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-[14px] text-muted">{description}</p>}
+    <div className={cn('flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pb-8', className)}>
+      <div className="min-w-0">
+        {eyebrow && <p className="label mb-3">{eyebrow}</p>}
+        <h1 className="display text-[32px] leading-[1.04] md:text-[42px]">{title}</h1>
+        {description && <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
@@ -71,13 +73,17 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="card flex flex-col items-center px-6 py-16 text-center">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface-2 text-muted">
+    <div className="flex flex-col items-center rounded-[18px] border border-dashed border-line-strong bg-surface-2/60 px-6 py-20 text-center">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface text-muted">
         {icon}
       </div>
-      <h2 className="text-[16px] font-semibold">{title}</h2>
-      <p className="mt-1 max-w-sm text-[13px] text-muted">{description}</p>
-      {action && <div className="mt-5">{action}</div>}
+      <h2 className="font-display text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
+      <p className="mt-1.5 max-w-sm text-[13.5px] leading-relaxed text-muted">{description}</p>
+      {action && <div className="mt-6">{action}</div>}
     </div>
   )
+}
+
+export function Divider({ className }: { className?: string }) {
+  return <div className={cn('h-px w-full bg-line', className)} />
 }

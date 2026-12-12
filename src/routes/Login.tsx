@@ -50,39 +50,46 @@ export function Login() {
 
   return (
     <div className="grid min-h-screen bg-paper lg:grid-cols-[1.05fr_1fr]">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-ink p-10 text-paper lg:flex">
-        <Logo to="/" />
-        <div className="relative">
-          <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-accent/25 blur-[100px]" aria-hidden="true" />
-          <p className="display relative max-w-[16ch] text-[42px] leading-[1.05]">
-            The portfolio you keep, on the infrastructure you own.
+      {/* Editorial panel */}
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-night p-10 text-white lg:flex xl:p-14">
+        <div
+          className="pointer-events-none absolute -right-24 top-1/3 h-[420px] w-[420px] rounded-full bg-accent/20 blur-[120px]"
+          aria-hidden="true"
+        />
+        <Logo to="/" tone="white" />
+        <div className="relative max-w-[440px]">
+          <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">Portfolio websites</p>
+          <p className="display text-[42px] leading-[1.02] xl:text-[50px]">
+            The portfolio you keep, on infrastructure you own.
           </p>
-          <p className="mt-6 max-w-sm text-[13.5px] leading-relaxed text-white/55">
+          <p className="mt-6 max-w-[380px] text-[14px] leading-relaxed text-white/55">
             Staticfolio turns a designed template into a static website in your own Cloudflare Pages account. No
             lock-in, no runtime, no surprises.
           </p>
         </div>
-        <div className="flex items-center gap-6 text-[11px] uppercase tracking-[0.14em] text-white/35">
+        <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-[11px] uppercase tracking-[0.14em] text-white/35">
           <span className="inline-flex items-center gap-2"><ShieldCheck size={13} /> Static output</span>
           <span className="inline-flex items-center gap-2"><Lock size={13} /> Encrypted tokens</span>
+          <span className="inline-flex items-center gap-2"><Cloud size={13} /> Your Cloudflare</span>
         </div>
       </div>
 
+      {/* Form */}
       <div className="flex flex-col">
         <div className="flex h-16 items-center justify-between px-5 lg:hidden">
           <Logo />
-          <Link to="/" className="text-[12.5px] text-muted">Back</Link>
+          <Link to="/" className="text-[12.5px] text-muted hover:text-ink">Back</Link>
         </div>
-        <div className="flex flex-1 items-center justify-center px-5 py-12">
+        <div className="flex flex-1 items-center justify-center px-5 py-12 md:px-10">
           <div className="w-full max-w-[400px]">
             <p className="label mb-3">Sign in</p>
-            <h1 className="display text-[34px] leading-tight">Welcome to Staticfolio.</h1>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+            <h1 className="display text-[34px] leading-[1.05] md:text-[38px]">Welcome to Staticfolio.</h1>
+            <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
               Staticfolio uses Cloudflare for sign-in and publishing. Your account, your projects, your domain.
             </p>
 
             {error && (
-              <div className="mt-6 flex gap-2.5 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2.5 text-[12.5px] text-danger">
+              <div className="mt-6 flex gap-2.5 rounded-[10px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[12.5px] text-danger">
                 <AlertCircle size={15} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -92,7 +99,7 @@ export function Login() {
               <button
                 onClick={connect}
                 disabled={busy || (config !== null && !configured)}
-                className="btn btn-primary w-full py-3 disabled:cursor-not-allowed"
+                className="btn btn-accent btn-lg w-full disabled:cursor-not-allowed"
               >
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <Cloud size={16} />}
                 Continue with Cloudflare
@@ -100,7 +107,7 @@ export function Login() {
               </button>
 
               {config && !configured && (
-                <div className="rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-3 text-[12px] leading-relaxed text-warning">
+                <div className="rounded-[10px] border border-warning/30 bg-warning-soft px-3.5 py-3 text-[12px] leading-relaxed text-warning">
                   <p className="font-semibold">Cloudflare sign-in is not configured on this deployment.</p>
                   <p className="mt-1">
                     Register an OAuth client in the Cloudflare dashboard and set <code className="font-mono">CLOUDFLARE_CLIENT_ID</code>{' '}
@@ -111,30 +118,30 @@ export function Login() {
               )}
 
               {config?.devAuthEnabled && (
-                <button onClick={devSignIn} disabled={busy} className="btn btn-ghost w-full py-2.5 text-[13px]">
+                <button onClick={devSignIn} disabled={busy} className="btn btn-ghost w-full text-[13px]">
                   {busy ? <Loader2 size={15} className="animate-spin" /> : null}
                   Development sign-in (preview only)
                 </button>
               )}
             </div>
 
-            <div className="mt-8 rounded-xl border border-line bg-surface p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">What Staticfolio will ask for</p>
-              <ul className="mt-3 space-y-2.5 text-[12.5px] text-ink-2">
+            <div className="mt-8 rounded-[12px] border border-line bg-surface-2 p-4">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">What Staticfolio will ask for</p>
+              <ul className="mt-3.5 space-y-2.5 text-[12.5px] text-ink-2">
                 <li className="flex gap-2.5">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                   <span><strong className="font-medium">Account read</strong> — identify which Cloudflare account to publish to.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                   <span><strong className="font-medium">Pages write</strong> — create one Pages project and upload your portfolio files.</span>
                 </li>
                 <li className="flex gap-2.5">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                  <span><strong className="font-medium">Offline access</strong> — keep publishing without asking you to sign in every time.</span>
+                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span><strong className="font-medium">Offline access</strong> — keep publishing without signing in every time.</span>
                 </li>
               </ul>
-              <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-faint">
+              <p className="mt-3.5 border-t border-line pt-3 text-[11px] leading-relaxed text-faint">
                 Tokens are stored encrypted and are never sent to your browser. Staticfolio does not request DNS or
                 zone-wide access.
               </p>
