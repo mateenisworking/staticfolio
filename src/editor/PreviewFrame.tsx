@@ -49,21 +49,22 @@ export function PreviewFrame({
   const width = device === 'mobile' ? 390 : device === 'tablet' ? 834 : 0
 
   return (
-    <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-3 md:p-5">
+    <div className="flex min-h-0 flex-1 justify-center overflow-hidden bg-paper-2 p-3 md:p-5">
       <div
         className={cn(
-          'relative flex h-full max-h-full w-full flex-col overflow-hidden rounded-lg border border-line bg-white shadow-[0_10px_40px_rgba(22,21,15,0.08)] transition-[width] duration-300',
+          'relative flex h-full max-h-full w-full flex-col overflow-hidden rounded-[12px] border border-line bg-white shadow-[0_16px_50px_-24px_rgba(11,13,16,0.28)] transition-[width] duration-300',
           width ? 'max-w-full' : '',
         )}
         style={width ? { width, maxWidth: '100%' } : undefined}
       >
-        <div className="flex h-7 shrink-0 items-center gap-1.5 border-b border-line bg-surface-2 px-3">
-          <span className="h-2 w-2 rounded-full bg-line-strong" />
-          <span className="h-2 w-2 rounded-full bg-line-strong" />
-          <span className="h-2 w-2 rounded-full bg-line-strong" />
-          <span className="ml-2 truncate font-mono text-[10px] text-faint">
+        <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-line bg-surface-2 px-3">
+          <span className="h-2 w-2 rounded-full bg-[#e4e7ec]" />
+          <span className="h-2 w-2 rounded-full bg-[#e4e7ec]" />
+          <span className="h-2 w-2 rounded-full bg-[#e4e7ec]" />
+          <span className="mx-auto truncate font-mono text-[10px] text-faint">
             {doc.content.profile.name ? `${doc.content.profile.name.toLowerCase().replace(/\s+/g, '-')}.pages.dev` : 'preview'}
           </span>
+          <span className="w-10" aria-hidden="true" />
         </div>
         <iframe
           title="Live portfolio preview"

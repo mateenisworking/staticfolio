@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowRight, Check, Eye, LayoutTemplate, Loader2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Eye, Loader2, Sparkles } from 'lucide-react'
 import { api, errorMessage } from '@/lib/api'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
 import { Modal } from '@/components/Modal'
 import { ScaledPreview } from '@/components/ScaledPreview'
-import { PageHeader, StatusPill } from '@/components/ui'
+import { PageHeader } from '@/components/ui'
 import { templates } from '@shared/portfolio/templates'
 import { createDocument } from '@shared/portfolio/document'
 import { renderPortfolio } from '@shared/portfolio/render'
@@ -23,7 +23,6 @@ interface TemplateSummary {
 
 export function Templates() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
   const { data, refresh } = useSession()
   const [category, setCategory] = useState('All')
   const [previewId, setPreviewId] = useState<string | null>(null)
@@ -76,78 +75,100 @@ export function Templates() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-5 py-8 md:px-8 md:py-10">
+    <div className="mx-auto w-full max-w-[1240px] px-5 py-10 md:px-8 md:py-14">
       <PageHeader
-        eyebrow="Templates"
-        title="Pick the closest starting point."
+        eyebrow="Template gallery"
+        title="Start with a design that already works."
         description="Every template is a real, fully rendered portfolio. Choose one, then replace the sample work with your own — switching later keeps your content."
         actions={
-          <a href="/dashboard" className="btn btn-ghost">
-            Back to portfolios
-          </a>
+          <Link to="/dashboard" className="btn btn-quiet btn-sm">
+            <ArrowLeft size={14} /> Back to portfolios
+          </Link>
         }
       />
 
       {atLimit && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-accent/25 bg-accent-soft px-4 py-3">
           <p className="text-[12.5px] text-ink-2">
-            Your free plan includes one portfolio. You can still preview templates — upgrade to start another.
+            Your free plan includes one portfolio. You can still preview every template — upgrade to start another.
           </p>
-          <button onClick={() => navigate('/settings')} className="btn btn-accent btn-sm">Upgrade to Pro</button>
+          <button onClick={() => navigate('/settings')} className="btn btn-accent btn-sm">
+            Upgrade to Pro
+          </button>
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-1.5 border-b border-line pb-3">
-        {categories.map((c) => (
-          <button
-            key={c}
-            onClick={() => setCategory(c)}
-            className={cn(
-              'rounded-full px-3 py-1 text-[12px] transition-colors',
-              category === c ? 'bg-ink text-white' : 'text-muted hover:bg-surface-2 hover:text-ink',
-            )}
-          >
-            {c}
-          </button>
-        ))}
-        <span className="ml-auto inline-flex items-center gap-1.5 text-[11.5px] text-faint">
-          <LayoutTemplate size={12} /> {summaries.length} designs
-        </span>
+      {/* Filters */}
+      <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
+        <div className="flex flex-wrap items-center gap-2">
+          {categories.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCategory(c)}
+              aria-pressed={category === c}
+              className={cn(
+                'rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors',
+                category === c
+                  ? 'border-accent bg-accent text-white'
+                  : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
+              )}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <p className="inline-flex items-center gap-1.5 text-[11.5px] text-faint">
+          <Sparkles size={12} /> {visible.length} {visible.length === 1 ? 'design' : 'designs'}
+        </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Grid */}
+      <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((template) => {
           const meta = templates.find((t) => t.id === template.id)
+          const busy = creating === template.id
           return (
-            <article key={template.id} className="group">
-              <div className="relative overflow-hidden rounded-xl border border-line bg-surface">
-                <ScaledPreview html={previewDocs.get(template.id) || ''} className="h-[300px]" height={1800} />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/35 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                <div className="absolute inset-x-0 bottom-0 flex translate-y-2 items-center gap-2 p-3 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100">
-                  <button onClick={() => setPreviewId(template.id)} className="btn btn-ghost btn-sm bg-surface/95 backdrop-blur">
+            <article key={template.id} className="group min-w-0">
+              <div className="relative overflow-hidden rounded-[14px] border border-line bg-surface transition-all duration-300 group-hover:border-line-strong group-hover:shadow-[0_30px_60px_-38px_rgba(11,13,16,0.45)]">
+                <ScaledPreview
+                  html={previewDocs.get(template.id) || ''}
+                  pageHeight={1500}
+                  title={`${template.name} template preview`}
+                  className="transition-transform duration-500 group-hover:scale-[1.015]"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-night/45 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3.5 opacity-100 transition-all duration-300 md:translate-y-1.5 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100">
+                  <button
+                    onClick={() => setPreviewId(template.id)}
+                    className="btn btn-sm border-0 bg-white/95 text-ink shadow-sm backdrop-blur hover:bg-white"
+                  >
                     <Eye size={13} /> Preview
                   </button>
                   <button
                     onClick={() => startFromTemplate(template.id)}
                     disabled={creating !== null}
-                    className="btn btn-primary btn-sm flex-1"
+                    className="btn btn-accent btn-sm flex-1"
                   >
-                    {creating === template.id ? <Loader2 size={13} className="animate-spin" /> : <ArrowRight size={13} />}
-                    Use template
+                    {busy ? <Loader2 size={13} className="animate-spin" /> : <ArrowRight size={13} />}
+                    {busy ? 'Creating…' : 'Use template'}
                   </button>
                 </div>
               </div>
-              <div className="mt-3 flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-[15px] font-semibold">{template.name}</h2>
-                  <p className="mt-0.5 text-[12px] leading-snug text-muted">{template.description}</p>
+
+              <div className="mt-4 flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="font-display text-[18px] font-semibold tracking-[-0.02em]">{template.name}</h2>
+                  <p className="mt-1 max-w-[36ch] text-[12.5px] leading-relaxed text-muted">{template.description}</p>
                 </div>
-                <StatusPill>{template.category}</StatusPill>
+                <span className="mt-1 shrink-0 rounded-full border border-line px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted">
+                  {template.category}
+                </span>
               </div>
               {meta && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-faint">
                   {meta.tags.map((tag) => (
-                    <span key={tag} className="rounded-full border border-line px-2 py-0.5 text-[10.5px] text-muted">
+                    <span key={tag} className="inline-flex items-center gap-1">
+                      <span className="h-[3px] w-[3px] rounded-full bg-line-strong" />
                       {tag}
                     </span>
                   ))}
@@ -174,7 +195,7 @@ export function Templates() {
               <button
                 onClick={() => previewId && startFromTemplate(previewId)}
                 disabled={creating !== null}
-                className="btn btn-primary btn-sm"
+                className="btn btn-accent btn-sm"
               >
                 {creating ? <Loader2 size={13} className="animate-spin" /> : null}
                 Use this template
@@ -183,19 +204,17 @@ export function Templates() {
           </div>
         }
       >
-        <div className="bg-paper-2 p-2">
+        <div className="bg-paper-2 p-2 md:p-3">
           {previewHtml ? (
             <iframe
               title={`${previewMeta?.name} live preview`}
               srcDoc={previewHtml}
               sandbox="allow-scripts allow-same-origin allow-popups"
-              className="h-[70vh] w-full rounded-lg border border-line bg-white"
+              className="h-[72vh] w-full rounded-lg border border-line bg-white"
             />
           ) : null}
         </div>
       </Modal>
-
-      {params.get('preview') && <span className="hidden">{params.get('preview')}</span>}
     </div>
   )
 }

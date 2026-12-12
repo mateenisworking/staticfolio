@@ -66,26 +66,28 @@ function SortableSection({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'group flex items-center gap-1.5 rounded-lg border px-1.5 py-1.5 transition-colors',
-        active ? 'border-accent/40 bg-accent-soft/60' : 'border-transparent hover:border-line hover:bg-surface-2',
+        'group flex items-center gap-1 rounded-lg border px-1.5 py-1.5 transition-colors',
+        active ? 'border-accent/25 bg-accent-soft' : 'border-transparent hover:border-line hover:bg-surface-2',
         isDragging && 'z-10 border-accent bg-surface shadow-lg',
       )}
     >
       <button
         {...attributes}
         {...listeners}
-        className="cursor-grab touch-none rounded p-1 text-faint opacity-40 hover:opacity-100 active:cursor-grabbing"
+        className="cursor-grab touch-none rounded p-1 text-faint opacity-40 transition-opacity hover:opacity-100 active:cursor-grabbing"
         aria-label={`Reorder ${SECTION_LABELS[id]}`}
       >
         <GripVertical size={13} />
       </button>
       <button onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-        <Icon size={13} className={enabled ? 'text-ink-2' : 'text-faint'} />
-        <span className={cn('truncate text-[12.5px]', enabled ? 'text-ink' : 'text-faint')}>{SECTION_LABELS[id]}</span>
+        <Icon size={14} className={active ? 'text-accent' : enabled ? 'text-ink-2' : 'text-faint'} />
+        <span className={cn('truncate text-[12.5px]', active ? 'font-medium text-ink' : enabled ? 'text-ink-2' : 'text-faint')}>
+          {SECTION_LABELS[id]}
+        </span>
       </button>
       <button
         onClick={onToggle}
-        className="rounded p-1 text-faint hover:bg-surface hover:text-ink"
+        className="rounded p-1 text-faint transition-colors hover:bg-surface hover:text-ink"
         aria-label={enabled ? `Hide ${SECTION_LABELS[id]}` : `Show ${SECTION_LABELS[id]}`}
         title={enabled ? 'Hide section' : 'Show section'}
       >
@@ -139,7 +141,7 @@ export function SectionsPanel({
 
   return (
     <div className="flex flex-col gap-3 p-3">
-      <div className="flex items-center justify-between px-1">
+      <div className="flex items-center justify-between px-1.5 pt-1">
         <p className="label">Sections</p>
         <span className="text-[10.5px] text-faint">{doc.presentation.sections.length}</span>
       </div>
@@ -164,11 +166,14 @@ export function SectionsPanel({
 
       {available.length > 0 && (
         <div className="relative">
-          <button onClick={() => setAdding((v) => !v)} className="btn btn-ghost btn-sm w-full justify-start text-[12px]">
+          <button
+            onClick={() => setAdding((v) => !v)}
+            className="btn btn-ghost btn-sm w-full justify-start border-dashed text-[12px] text-muted hover:text-ink"
+          >
             <Plus size={13} /> Add section
           </button>
           {adding && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-line bg-surface p-1 shadow-lg animate-fade">
+            <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-[10px] border border-line bg-surface p-1 shadow-lg animate-fade">
               {available.map((id) => {
                 const Icon = sectionIcons[id]
                 return (
@@ -179,7 +184,7 @@ export function SectionsPanel({
                       onSelect(id)
                       setAdding(false)
                     }}
-                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12.5px] hover:bg-paper-2"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-paper-2"
                   >
                     <Icon size={13} className="text-muted" /> {SECTION_LABELS[id]}
                   </button>
@@ -189,7 +194,7 @@ export function SectionsPanel({
           )}
         </div>
       )}
-      <p className="px-1 text-[10.5px] leading-relaxed text-faint">
+      <p className="px-1.5 text-[10.5px] leading-relaxed text-faint">
         Drag to reorder. Hidden sections stay in your portfolio but are not published.
       </p>
     </div>
@@ -218,20 +223,25 @@ export function DesignPanel({
   }, [template])
 
   return (
-    <div className="flex flex-col gap-6 p-3">
-      <div>
-        <p className="label mb-2 px-1">Template</p>
-        <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-6 p-3 pb-8">
+      <div className="pt-1">
+        <p className="label mb-2 px-1.5">Template</p>
+        <div className="flex flex-col gap-0.5">
           {templates.map((t) => (
             <button
               key={t.id}
               onClick={() => onSwitchTemplate(t.id)}
               className={cn(
                 'flex items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left transition-colors',
-                t.id === template?.id ? 'border-accent/40 bg-accent-soft/50' : 'border-transparent hover:border-line hover:bg-surface-2',
+                t.id === template?.id
+                  ? 'border-accent/25 bg-accent-soft'
+                  : 'border-transparent hover:border-line hover:bg-surface-2',
               )}
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded" style={{ background: t.preview.bg }}>
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-black/5"
+                style={{ background: t.preview.bg }}
+              >
                 <span className="h-2 w-2 rounded-full" style={{ background: t.preview.accent }} />
               </span>
               <span className="min-w-0 flex-1">
@@ -242,11 +252,13 @@ export function DesignPanel({
             </button>
           ))}
         </div>
-        <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-faint">Switching keeps your content and re-fits it to the new layout.</p>
+        <p className="mt-2 px-1.5 text-[10.5px] leading-relaxed text-faint">
+          Switching keeps your content and re-fits it to the new layout.
+        </p>
       </div>
 
       <div className="border-t border-line pt-4">
-        <p className="label mb-2 px-1">Colour palette</p>
+        <p className="label mb-2 px-1.5">Colour palette</p>
         <div className="grid grid-cols-2 gap-1.5">
           {allPalettes.map((palette) => (
             <button
@@ -254,10 +266,15 @@ export function DesignPanel({
               onClick={() => onTheme({ paletteId: palette.id, accent: palette.accent, mode: palette.mode })}
               className={cn(
                 'flex items-center gap-2 rounded-lg border p-1.5 text-left transition-colors',
-                theme.paletteId === palette.id ? 'border-accent/50 bg-accent-soft/40' : 'border-line hover:border-line-strong',
+                theme.paletteId === palette.id
+                  ? 'border-accent/40 bg-accent-soft/70'
+                  : 'border-line hover:border-line-strong',
               )}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded" style={{ background: palette.bg, border: `1px solid ${palette.border}` }}>
+              <span
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                style={{ background: palette.bg, border: `1px solid ${palette.border}` }}
+              >
                 <span className="h-2 w-2 rounded-full" style={{ background: palette.accent }} />
               </span>
               <span className="truncate text-[11px]">{palette.name}</span>
@@ -267,13 +284,13 @@ export function DesignPanel({
       </div>
 
       <div className="border-t border-line pt-4">
-        <p className="label mb-2 px-1">Accent</p>
-        <div className="flex items-center gap-2 px-1">
+        <p className="label mb-2 px-1.5">Accent</p>
+        <div className="flex items-center gap-2 px-1.5">
           <input
             type="color"
             value={theme.accent}
             onChange={(e) => onTheme({ accent: e.target.value })}
-            className="h-8 w-10 cursor-pointer rounded border border-line bg-surface p-0.5"
+            className="h-9 w-11 cursor-pointer rounded-md border border-line bg-surface p-0.5"
             aria-label="Accent colour"
           />
           <input
@@ -289,15 +306,17 @@ export function DesignPanel({
       </div>
 
       <div className="border-t border-line pt-4">
-        <p className="label mb-2 px-1">Typography</p>
-        <div className="flex flex-col gap-1">
+        <p className="label mb-2 px-1.5">Typography</p>
+        <div className="flex flex-col gap-0.5">
           {fonts.map((font) => (
             <button
               key={font.id}
               onClick={() => onTheme({ fontPairId: font.id })}
               className={cn(
                 'flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors',
-                theme.fontPairId === font.id ? 'border-accent/40 bg-accent-soft/50' : 'border-transparent hover:bg-surface-2',
+                theme.fontPairId === font.id
+                  ? 'border-accent/25 bg-accent-soft'
+                  : 'border-transparent hover:bg-surface-2',
               )}
             >
               <span>
@@ -311,15 +330,17 @@ export function DesignPanel({
       </div>
 
       <div className="border-t border-line pt-4">
-        <p className="label mb-2 px-1">Spacing</p>
-        <div className="flex gap-1.5 px-1">
+        <p className="label mb-2 px-1.5">Spacing</p>
+        <div className="flex gap-1.5 px-1.5">
           {(['comfortable', 'compact'] as const).map((density) => (
             <button
               key={density}
               onClick={() => onTheme({ density })}
               className={cn(
-                'flex-1 rounded-lg border px-2 py-1.5 text-[11.5px] capitalize',
-                theme.density === density ? 'border-ink bg-ink text-white' : 'border-line text-muted hover:border-line-strong',
+                'flex-1 rounded-full border px-2 py-1.5 text-[11.5px] capitalize transition-colors',
+                theme.density === density
+                  ? 'border-accent bg-accent font-medium text-white'
+                  : 'border-line text-muted hover:border-line-strong',
               )}
             >
               {density}
@@ -344,7 +365,7 @@ export function PageSettingsModal({
 }) {
   return (
     <Modal open={open} onClose={onClose} title="Page settings" subtitle="Search and social metadata for your published portfolio" size="md">
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4 p-5 md:p-6">
         <LabeledInput
           label="Browser title"
           value={doc.meta.title}
@@ -367,9 +388,9 @@ export function PageSettingsModal({
           onChange={(e) => onMeta({ ogImage: e.target.value })}
           hint="Falls back to your profile photo."
         />
-        <div className="rounded-lg border border-line bg-surface-2 p-3">
+        <div className="rounded-[10px] border border-line bg-surface-2 p-3.5">
           <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-            <Palette size={12} /> Preview
+            <Palette size={12} /> Search preview
           </p>
           <p className="mt-2 truncate text-[13px] font-medium text-accent">{doc.meta.title || 'Your name — Your title'}</p>
           <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-muted">

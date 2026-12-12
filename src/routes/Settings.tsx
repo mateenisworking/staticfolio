@@ -61,21 +61,24 @@ export function Settings() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[820px] px-5 py-8 md:px-8 md:py-10">
-      <p className="label mb-2">Settings</p>
-      <h1 className="display text-[32px] md:text-[38px]">Account & infrastructure</h1>
-      <p className="mt-1.5 text-[13px] text-muted">Manage your identity, Cloudflare connection and subscription.</p>
+    <div className="mx-auto w-full max-w-[880px] px-5 py-10 md:px-8 md:py-14">
+      <p className="label mb-3">Settings</p>
+      <h1 className="display text-[32px] leading-[1.05] md:text-[42px]">Account & infrastructure</h1>
+      <p className="mt-2.5 text-[13px] text-muted">Manage your identity, Cloudflare connection and subscription.</p>
 
-      <section className="card mt-8 p-5">
-        <h2 className="text-[13px] font-semibold">Account</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <section className="card mt-10 p-5 md:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em]">Account</h2>
+          <StatusPill tone="neutral">Signed in</StatusPill>
+        </div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <div>
-            <p className="text-[10.5px] uppercase tracking-[0.12em] text-faint">Name</p>
-            <p className="mt-1 text-[13.5px]">{user?.name || '—'}</p>
+            <p className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-faint">Name</p>
+            <p className="mt-1.5 text-[13.5px]">{user?.name || '—'}</p>
           </div>
           <div>
-            <p className="text-[10.5px] uppercase tracking-[0.12em] text-faint">Email</p>
-            <p className="mt-1 text-[13.5px]">{user?.email || '—'}</p>
+            <p className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-faint">Email</p>
+            <p className="mt-1.5 text-[13.5px]">{user?.email || '—'}</p>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
@@ -86,15 +89,19 @@ export function Settings() {
         </div>
       </section>
 
-      <section className="card mt-4 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${accounts.length ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}`}>
-              <Cloud size={17} />
+      <section className="card mt-4 p-5 md:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${
+                accounts.length ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
+              }`}
+            >
+              <Cloud size={18} />
             </span>
             <div>
-              <h2 className="text-[13px] font-semibold">Cloudflare</h2>
-              <p className="mt-0.5 text-[12px] text-muted">
+              <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em]">Cloudflare</h2>
+              <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
                 {accounts.length ? 'Connected — Staticfolio can publish to your Pages account.' : 'Not connected.'}
               </p>
             </div>
@@ -103,9 +110,9 @@ export function Settings() {
         </div>
 
         {accounts.length > 0 && (
-          <div className="mt-4 space-y-2">
+          <div className="mt-5 space-y-2">
             {accounts.map((account) => (
-              <div key={account.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
+              <div key={account.id} className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-line bg-surface-2 px-3 py-2.5">
                 <span className="text-[12.5px] font-medium">{account.name}</span>
                 <span className="font-mono text-[10.5px] text-faint">{account.id}</span>
                 {account.expiresAt && (
@@ -116,11 +123,11 @@ export function Settings() {
           </div>
         )}
 
-        <div className="mt-4 rounded-lg border border-line p-3">
+        <div className="mt-4 rounded-[10px] border border-line p-3.5">
           <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
             <ShieldCheck size={12} /> Permissions Staticfolio holds
           </p>
-          <ul className="mt-2 grid gap-1 text-[11.5px] text-ink-2 sm:grid-cols-2">
+          <ul className="mt-2.5 grid gap-1.5 text-[11.5px] text-ink-2 sm:grid-cols-2">
             <li className="flex items-center gap-1.5"><Check size={11} className="text-success" /> Account read</li>
             <li className="flex items-center gap-1.5"><Check size={11} className="text-success" /> Pages write</li>
             <li className="flex items-center gap-1.5"><Check size={11} className="text-success" /> Offline access</li>
@@ -128,7 +135,7 @@ export function Settings() {
           </ul>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           <a href="/api/auth/cloudflare/start" className="btn btn-ghost btn-sm">
             <Cloud size={13} /> {accounts.length ? 'Reconnect' : 'Connect Cloudflare'}
           </a>
@@ -145,15 +152,15 @@ export function Settings() {
         </div>
       </section>
 
-      <section className="card mt-4 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-              <CreditCard size={17} />
+      <section className="card mt-4 p-5 md:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+              <CreditCard size={18} />
             </span>
             <div>
-              <h2 className="text-[13px] font-semibold">Subscription</h2>
-              <p className="mt-0.5 text-[12px] text-muted">
+              <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em]">Subscription</h2>
+              <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
                 {entitlements?.plan === 'pro'
                   ? `Pro · ${entitlements.status}${entitlements.currentPeriodEnd ? ` · renews ${formatDate(entitlements.currentPeriodEnd)}` : ''}`
                   : 'Free plan · one portfolio, Staticfolio badge on published sites'}
@@ -165,23 +172,23 @@ export function Settings() {
           </StatusPill>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-line p-3">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-[10px] border border-line p-4">
             <p className="text-[11px] font-medium text-muted">Free</p>
-            <p className="display mt-1 text-[24px]">$0</p>
-            <ul className="mt-2 space-y-1 text-[11.5px] text-muted">
+            <p className="display mt-1.5 text-[26px]">$0</p>
+            <ul className="mt-3 space-y-1.5 text-[11.5px] text-muted">
               <li>One portfolio</li>
               <li>All templates</li>
               <li>Cloudflare publishing</li>
               <li>Staticfolio badge</li>
             </ul>
           </div>
-          <div className="rounded-lg border border-accent/30 bg-accent-soft/40 p-3">
+          <div className="rounded-[10px] border border-accent/30 bg-accent-soft/50 p-4">
             <p className="text-[11px] font-medium text-accent">Pro</p>
-            <p className="display mt-1 text-[24px]">
-              ${price}<span className="text-[12px] text-muted">/mo</span>
+            <p className="display mt-1.5 text-[26px]">
+              ${price}<span className="text-[12px] font-normal text-muted">/mo</span>
             </p>
-            <ul className="mt-2 space-y-1 text-[11.5px] text-ink-2">
+            <ul className="mt-3 space-y-1.5 text-[11.5px] text-ink-2">
               <li>Unlimited portfolios</li>
               <li>Custom domains</li>
               <li>No Staticfolio badge</li>
@@ -190,9 +197,9 @@ export function Settings() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
           {!data?.billingConfigured ? (
-            <div className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-[11.5px] leading-relaxed text-warning">
+            <div className="rounded-[10px] border border-warning/30 bg-warning-soft px-3.5 py-3 text-[11.5px] leading-relaxed text-warning">
               <p className="font-semibold">Billing is not connected on this deployment.</p>
               <p className="mt-1">
                 Add <code className="font-mono">STRIPE_SECRET_KEY</code>, <code className="font-mono">STRIPE_PRICE_ID</code> and{' '}
@@ -213,8 +220,8 @@ export function Settings() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-line bg-surface-2 p-5">
-        <h2 className="text-[12.5px] font-semibold">How publishing works</h2>
+      <section className="mt-4 rounded-[12px] border border-line bg-surface-2 p-5 md:p-6">
+        <h2 className="font-display text-[13.5px] font-semibold tracking-[-0.01em]">How publishing works</h2>
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
           Your portfolio is generated as static files and uploaded to a Cloudflare Pages project in the account you
           connected. Staticfolio never hosts your site and the published page makes no requests back to us.
