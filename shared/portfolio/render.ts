@@ -13,6 +13,14 @@ export interface RenderOptions {
   branding?: boolean
   /** Restores the editor preview scroll position after a re-render. */
   initialScroll?: number
+  /** Render a single section as a standalone page (published subpage). */
+  page?: SectionId
+  /** Root path of this portfolio, e.g. "/johndoe". Links stay inside it. */
+  hrefBase?: string
+  /** Link navigation to the published subpages instead of in-page anchors. */
+  pageLinks?: boolean
+  /** Published delivery: link external, versioned assets instead of inlining them. */
+  assets?: { css: string; js: string; favicon: string }
 }
 
 export interface RenderedFile {
@@ -518,16 +526,25 @@ ul,ol{margin:0;padding:0;list-style:none}
 }
 `
 
-function navHtml(doc: PortfolioDocument, enabled: SectionId[]): string {
+function navHtml(
+  doc: PortfolioDocument,
+  enabled: SectionId[],
+  opts: { hrefBase?: string; pageLinks?: boolean } = {},
+): string {
   const p = doc.content.profile
   const links = enabled
     .filter((id) => id !== 'hero')
-    .map((id) => `<a href="#${id}">${esc(SECTION_LABELS[id])}</a>`)
+    .map((id) => {
+      const href =
+        opts.pageLinks && opts.hrefBase ? `${opts.hrefBase}/${id}` : opts.hrefBase ? `${opts.hrefBase}/#${id}` : `#${id}`
+      return `<a href="${esc(href)}">${esc(SECTION_LABELS[id])}</a>`
+    })
     .join('')
   const email = mailto(p.email)
+  const brandHref = opts.pageLinks && opts.hrefBase ? opts.hrefBase : opts.hrefBase ? `${opts.hrefBase}/#top` : '#top'
   return `<header class="site-nav">
   <div class="wrap nav-inner">
-    <a class="nav-brand" href="#top"><span class="nav-mark">${esc(initials(p.name))}</span>${esc(p.name || 'Portfolio')}</a>
+    <a class="nav-brand" href="${esc(brandHref)}"><span class="nav-mark">${esc(initials(p.name))}</span>${esc(p.name || 'Portfolio')}</a>
     <nav class="nav-links" id="site-nav-links" aria-label="Sections">${links}</nav>
     ${email ? `<a class="nav-cta" href="${esc(email)}">Get in touch</a>` : ''}
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-links">Menu</button>
@@ -590,7 +607,17 @@ const previewScript = `
 })();
 `
 
-export function renderPortfolio(doc: PortfolioDocument, opts: RenderOptions = {}): RenderResult {
+export interface PageRender {
+  html: string
+  title: string
+  css: string
+  js: string
+  favicon: string
+  /** True when a requested subpage section produced no content. */
+  empty: boolean
+}
+
+function buildPage(doc: PortfolioDocument, opts: RenderOptions = {}): PageRender {
   const template: PortfolioTemplate = getTemplate(doc.presentation.templateId)
   const theme = resolveTheme({ ...doc.presentation.theme, paletteId: doc.presentation.theme.paletteId || template.defaultPalette, fontPairId: doc.presentation.theme.fontPairId || template.defaultFont })
   const profile = doc.content.profile
@@ -598,8 +625,10 @@ export function renderPortfolio(doc: PortfolioDocument, opts: RenderOptions = {}
     .filter((s) => s.enabled && template.supportedSections.includes(s.id))
     .map((s) => s.id)
   const ctx: SectionContext = { content: doc.content, theme, meta: doc.meta, templateId: template.id }
+  const pageSection = opts.page && enabled.includes(opts.page) ? opts.page : opts.page
+  const visibleSections = pageSection ? enabled.filter((id) => id === pageSection) : enabled
 
-  const bodySections = enabled
+  const bodySections = visibleSections
     .map((id) => {
       const variant = template.layout[id]
       const renderer = variant ? sectionRenderers[variant] : undefined
@@ -608,7 +637,8 @@ export function renderPortfolio(doc: PortfolioDocument, opts: RenderOptions = {}
     .filter(Boolean)
     .join('\n')
 
-  const title = (doc.meta.title || `${profile.name}${profile.title ? ` — ${profile.title}` : ''}`).trim() || 'Portfolio'
+  const baseTitle = (doc.meta.title || `${profile.name}${profile.title ? ` — ${profile.title}` : ''}`).trim() || 'Portfolio'
+  const title = pageSection ? `${SECTION_LABELS[pageSection]} — ${baseTitle}` : baseTitle
   const description = (doc.meta.description || profile.intro || profile.bio || '').slice(0, 300)
   const ogImage = safeUrl(doc.meta.ogImage) || safeUrl(profile.photoUrl) || safeUrl(doc.content.projects.find((p) => safeUrl(p.coverImage))?.coverImage || '')
   const canonical = safeUrl(opts.siteUrl || '').replace(/\/$/, '')
@@ -632,6 +662,15 @@ export function renderPortfolio(doc: PortfolioDocument, opts: RenderOptions = {}
     ? `<style>.sec{outline:1px dashed color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:-1px}.sec:hover{outline-color:var(--accent)}</style>`
     : ''
 
+  const css = `:root{${cssVariables(theme)}}${baseCss}${template.css(theme)}`
+  const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${esc(theme.accent)}"/><text x="32" y="43" font-family="Inter,Arial,sans-serif" font-size="26" font-weight="700" fill="${esc(theme.accentText)}" text-anchor="middle">${esc(initials(profile.name))}</text></svg>`
+
+  const styleTag = opts.assets
+    ? `<link rel="stylesheet" href="${esc(opts.assets.css)}"/>`
+    : `<style>${css}${previewStyle}</style>`
+  const faviconHref = opts.assets ? opts.assets.favicon : 'favicon.svg'
+  const scriptTag = opts.assets ? `<script src="${esc(opts.assets.js)}" defer></script>` : `<script>${runtimeScript}</script>`
+
   const html = `<!DOCTYPE html>
 <html lang="en" class="t-${esc(template.id)} mode-${esc(theme.mode)}">
 <head>
@@ -651,16 +690,16 @@ ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/>` : ''}
 <meta name="twitter:description" content="${esc(description)}"/>
 ${ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}"/>` : ''}
 <meta name="theme-color" content="${esc(theme.bg)}"/>
-<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="icon" href="${esc(faviconHref)}" type="image/svg+xml"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link rel="stylesheet" href="${esc(fontHref)}"/>
-<style>:root{${cssVariables(theme)}}${baseCss}${template.css(theme)}${previewStyle}</style>
+${styleTag}
 <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
 </head>
-<body id="top" class="t-${esc(template.id)}">
+<body id="top" class="t-${esc(template.id)}" data-page="${esc(pageSection || 'home')}">
 <a class="skip-link" href="#main">Skip to content</a>
-${navHtml(doc, enabled)}
+${navHtml(doc, enabled, { hrefBase: opts.hrefBase, pageLinks: opts.pageLinks })}
 <main id="main">
 ${bodySections}
 </main>
@@ -668,27 +707,27 @@ ${footerHtml(doc, opts.branding !== false)}
 <div class="sf-modal" role="dialog" aria-modal="true" aria-label="Video">
   <div class="sf-modal-inner"><button type="button" class="sf-modal-close">Close</button><iframe title="Video player" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
 </div>
-<script>${runtimeScript}</script>
+${scriptTag}
 ${opts.preview ? `<script>window.__SF_SCROLL__=${Number(opts.initialScroll) || 0};window.addEventListener('load',function(){window.scrollTo(0,window.__SF_SCROLL__||0);});</script><script>${previewScript}</script>` : ''}
 </body>
 </html>`
 
-  const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${esc(theme.accent)}"/><text x="32" y="43" font-family="Inter,Arial,sans-serif" font-size="26" font-weight="700" fill="${esc(theme.accentText)}" text-anchor="middle">${esc(initials(profile.name))}</text></svg>`
+  return { html, title, css, js: runtimeScript, favicon, empty: Boolean(pageSection) && bodySections.length === 0 }
+}
 
-  const notFound = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Page not found — ${esc(profile.name)}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:${esc(theme.bg)};color:${esc(theme.text)};font-family:${esc(theme.fontBody)};text-align:center;padding:24px}a{color:${esc(theme.accent)};text-decoration:none;border-bottom:1px solid currentColor}h1{font-family:${esc(theme.fontHeading)};font-size:clamp(32px,8vw,72px);margin:0 0 12px}</style></head><body><div><h1>404</h1><p>This page doesn’t exist.</p><p><a href="/">Back to ${esc(profile.name || 'home')}</a></p></div></body></html>`
+export function renderPage(doc: PortfolioDocument, opts: RenderOptions = {}): PageRender {
+  return buildPage(doc, opts)
+}
 
+export function renderPortfolio(doc: PortfolioDocument, opts: RenderOptions = {}): RenderResult {
+  const page = buildPage(doc, opts)
+  const canonical = safeUrl(opts.siteUrl || '').replace(/\/$/, '')
   const files: RenderedFile[] = [
-    { path: 'index.html', content: html, contentType: 'text/html; charset=utf-8' },
-    { path: '404.html', content: notFound, contentType: 'text/html; charset=utf-8' },
-    { path: 'favicon.svg', content: favicon, contentType: 'image/svg+xml' },
+    { path: 'index.html', content: page.html, contentType: 'text/html; charset=utf-8' },
+    { path: 'favicon.svg', content: page.favicon, contentType: 'image/svg+xml' },
     {
       path: 'robots.txt',
       content: `User-agent: *\nAllow: /\n${canonical ? `Sitemap: ${canonical.replace(/\/$/, '')}/sitemap.xml\n` : ''}`,
-      contentType: 'text/plain; charset=utf-8',
-    },
-    {
-      path: '_headers',
-      content: `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n\n/index.html\n  Cache-Control: public, max-age=0, must-revalidate\n`,
       contentType: 'text/plain; charset=utf-8',
     },
   ]
@@ -701,7 +740,7 @@ ${opts.preview ? `<script>window.__SF_SCROLL__=${Number(opts.initialScroll) || 0
     })
   }
 
-  return { html, files, title }
+  return { html: page.html, files, title: page.title }
 }
 
 /** Lightweight HTML for template gallery thumbnails (no fonts request, no scripts). */

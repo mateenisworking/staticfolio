@@ -2,15 +2,16 @@ import { Router, type Response } from 'express'
 import crypto from 'node:crypto'
 import { pool, type PortfolioRow } from '../db'
 import { requireUser } from '../auth'
-import { countPortfolios, entitlementsForUser, isPro, getSubscription } from '../entitlements'
+import { countPortfolios, entitlementsForUser } from '../entitlements'
 import { createDocument, normalizeDocument, applyTemplate, isSampleContent, type PortfolioDocument } from '../../shared/portfolio'
 import { renderPortfolio } from '../../shared/portfolio/render'
 import { getTemplate, isTemplateId, templates, templatesForProfession } from '../../shared/portfolio/templates'
 import { getProfession, isProfessionId } from '../../shared/portfolio/professions'
 import type { ProfessionId } from '../../shared/portfolio/types'
-import { deployPortfolio, addCustomDomain, getCustomDomain, deleteCustomDomain, CloudflareError } from '../cloudflare'
+import { publishPortfolio, rollbackPortfolio, ensurePublicSlug, deletePublishedPortfolio, HostingError } from '../hosting'
 import { rateLimit } from '../rate-limit'
 import { createZip } from '../zip'
+import { config } from '../env'
 
 export const portfolioRouter = Router()
 
@@ -28,8 +29,6 @@ async function loadPortfolio(userId: string, id: string): Promise<PortfolioRow |
 
 interface PortfolioExtras {
   last_deployment_status?: string | null
-  domain?: string | null
-  domain_status?: string | null
 }
 
 export function serializePortfolio(row: PortfolioRow & PortfolioExtras, includeDocument = false) {
@@ -46,9 +45,9 @@ export function serializePortfolio(row: PortfolioRow & PortfolioExtras, includeD
     updatedAt: row.updated_at,
     publishedUrl: row.published_url,
     publishedAt: row.published_at,
+    activeDeploymentId: row.active_deployment_id ?? null,
+    publicSlug: row.public_slug ?? null,
     lastDeploymentStatus: row.last_deployment_status ?? null,
-    customDomain: row.domain ?? null,
-    customDomainStatus: row.domain_status ?? null,
     ...(includeDocument ? { document: normalizeDocument(row.document) } : {}),
   }
 }
@@ -90,10 +89,9 @@ portfolioRouter.get('/api/templates/:id/preview', (req, res) => {
 portfolioRouter.get('/api/portfolios', async (req, res, next) => {
   try {
     const result = await pool.query<PortfolioRow & PortfolioExtras>(
-      `SELECT p.*, d.status AS last_deployment_status, cd.domain, cd.status AS domain_status
+      `SELECT p.*, d.status AS last_deployment_status
        FROM portfolios p
        LEFT JOIN LATERAL (SELECT status FROM deployments WHERE portfolio_id = p.id ORDER BY created_at DESC LIMIT 1) d ON true
-       LEFT JOIN LATERAL (SELECT domain, status FROM custom_domains WHERE portfolio_id = p.id ORDER BY created_at ASC LIMIT 1) cd ON true
        WHERE p.user_id = $1 ORDER BY p.is_primary DESC, p.updated_at DESC`,
       [req.user!.id],
     )
@@ -268,12 +266,29 @@ portfolioRouter.delete('/api/portfolios/:id', async (req, res, next) => {
       fail(res, 404, 'Portfolio not found')
       return
     }
+    try {
+      await deletePublishedPortfolio(row, req.user!)
+    } catch (err) {
+      if (err instanceof HostingError) {
+        fail(res, err.status, err.message)
+        return
+      }
+      throw err
+    }
     await pool.query('DELETE FROM portfolios WHERE id = $1 AND user_id = $2', [row.id, req.user!.id])
     res.json({ ok: true })
   } catch (err) {
     next(err)
   }
 })
+
+function siteUrlFor(row: PortfolioRow, username: string | null): string | undefined {
+  if (row.published_url) return row.published_url
+  if (!username) return undefined
+  return row.public_slug
+    ? `${config.portfolioBaseUrl}/${username}/${row.public_slug}`
+    : `${config.portfolioBaseUrl}/${username}`
+}
 
 portfolioRouter.get('/api/portfolios/:id/preview', async (req, res, next) => {
   try {
@@ -284,7 +299,7 @@ portfolioRouter.get('/api/portfolios/:id/preview', async (req, res, next) => {
     }
     const entitlements = await entitlementsForUser(req.user!.id)
     const rendered = renderPortfolio(normalizeDocument(row.document), {
-      siteUrl: row.published_url || undefined,
+      siteUrl: siteUrlFor(row, req.user!.username),
       branding: entitlements.branding,
     })
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -304,7 +319,7 @@ portfolioRouter.get('/api/portfolios/:id/export', async (req, res, next) => {
     }
     const entitlements = await entitlementsForUser(req.user!.id)
     const rendered = renderPortfolio(normalizeDocument(row.document), {
-      siteUrl: row.published_url || undefined,
+      siteUrl: siteUrlFor(row, req.user!.username),
       branding: entitlements.branding,
     })
     const slug = row.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'portfolio'
@@ -326,56 +341,94 @@ portfolioRouter.get('/api/portfolios/:id/export', async (req, res, next) => {
 portfolioRouter.post(
   '/api/portfolios/:id/deploy',
   rateLimit({ name: 'deploy', windowMs: 5 * 60 * 1000, max: 12 }),
-  async (req, res, next) => {
-    const row = await loadPortfolio(req.user!.id, req.params.id).catch((err) => next(err))
+  async (req, res) => {
+    const row = await loadPortfolio(req.user!.id, req.params.id).catch(() => null)
     if (!row) {
-      if (!res.headersSent) fail(res, 404, 'Portfolio not found')
+      fail(res, 404, 'Portfolio not found')
       return
     }
+    let portfolio = row
     try {
+      if (!row.is_primary && !row.public_slug) {
+        await ensurePublicSlug(row)
+        const refreshed = await pool.query<PortfolioRow>('SELECT * FROM portfolios WHERE id = $1', [row.id])
+        portfolio = refreshed.rows[0] ?? row
+      }
       const entitlements = await entitlementsForUser(req.user!.id)
-      const result = await deployPortfolio({ portfolio: row, branding: entitlements.branding })
-      const deploymentId = crypto.randomUUID()
-      await pool.query(
-        `INSERT INTO deployments (id, portfolio_id, user_id, project_name, cf_deployment_id, url, status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [deploymentId, row.id, req.user!.id, result.projectName, result.deploymentId, result.liveUrl, 'success'],
-      )
-      const updated = await pool.query<PortfolioRow>(
-        `UPDATE portfolios SET cf_project_name = $1, published_url = $2, published_at = now(), updated_at = updated_at
-         WHERE id = $3 AND user_id = $4 RETURNING *`,
-        [result.projectName, result.liveUrl, row.id, req.user!.id],
-      )
+      const result = await publishPortfolio({
+        portfolio,
+        user: req.user!,
+        branding: entitlements.branding,
+        entitlements,
+      })
+      const updated = await pool.query<PortfolioRow>('SELECT * FROM portfolios WHERE id = $1 AND user_id = $2', [
+        row.id,
+        req.user!.id,
+      ])
       res.json({
         deployment: {
-          id: deploymentId,
+          id: result.deploymentId,
           status: 'success',
-          url: result.liveUrl,
-          deploymentUrl: result.deploymentUrl,
-          cfDeploymentId: result.deploymentId,
-          projectName: result.projectName,
+          url: result.url,
           fileCount: result.fileCount,
+          bytes: result.bytes,
+          active: true,
           createdAt: new Date().toISOString(),
         },
         portfolio: serialize(updated.rows[0]),
       })
     } catch (err) {
-      const message = err instanceof CloudflareError ? err.message : err instanceof Error ? err.message : 'Deployment failed'
+      const detail = err instanceof Error ? err.message : String(err)
       await pool
         .query(
-          `INSERT INTO deployments (id, portfolio_id, user_id, project_name, url, status, error)
-           VALUES ($1,$2,$3,$4,$5,'failed',$6)`,
-          [crypto.randomUUID(), row.id, req.user!.id, row.cf_project_name || row.name, null, message.slice(0, 500)],
+          `INSERT INTO deployments (id, portfolio_id, user_id, provider, project_name, url, status, error, kind)
+           VALUES ($1,$2,$3,'r2',$4,$5,'failed',$6,'publish')`,
+          [crypto.randomUUID(), row.id, req.user!.id, portfolio.public_slug || row.name, null, detail.slice(0, 500)],
         )
         .catch(() => undefined)
-      if (err instanceof CloudflareError) {
-        fail(res, err.status, err.message)
+      if (err instanceof HostingError) {
+        res.status(err.status).json({ error: err.message, code: err.code })
         return
       }
-      next(err)
+      console.error('[publish] failed', err)
+      res.status(500).json({ error: 'Something went wrong while publishing. Please try again.' })
     }
   },
 )
+
+portfolioRouter.post('/api/portfolios/:id/rollback', async (req, res, next) => {
+  try {
+    const row = await loadPortfolio(req.user!.id, req.params.id)
+    if (!row) {
+      fail(res, 404, 'Portfolio not found')
+      return
+    }
+    const deploymentId = typeof req.body?.deploymentId === 'string' ? req.body.deploymentId : ''
+    if (!UUID_RE.test(deploymentId)) {
+      fail(res, 400, 'Choose a version to restore.')
+      return
+    }
+    const entitlements = await entitlementsForUser(req.user!.id)
+    const result = await rollbackPortfolio({ portfolio: row, user: req.user!, deploymentId, entitlements })
+    const updated = await pool.query<PortfolioRow>('SELECT * FROM portfolios WHERE id = $1', [row.id])
+    res.json({
+      deployment: {
+        id: result.deploymentId,
+        status: 'success',
+        url: result.url,
+        active: true,
+        createdAt: new Date().toISOString(),
+      },
+      portfolio: serialize(updated.rows[0]),
+    })
+  } catch (err) {
+    if (err instanceof HostingError) {
+      fail(res, err.status, err.message)
+      return
+    }
+    next(err)
+  }
+})
 
 portfolioRouter.get('/api/portfolios/:id/deployments', async (req, res, next) => {
   try {
@@ -385,8 +438,12 @@ portfolioRouter.get('/api/portfolios/:id/deployments', async (req, res, next) =>
       return
     }
     const result = await pool.query(
-      `SELECT id, url, status, error, cf_deployment_id, created_at FROM deployments
-       WHERE portfolio_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 20`,
+      `SELECT d.id, d.url, d.status, d.error, d.file_count, d.bytes, d.created_at, d.kind, d.activated_at,
+              (d.id = p.active_deployment_id) AS active
+       FROM deployments d
+       JOIN portfolios p ON p.id = d.portfolio_id
+       WHERE d.portfolio_id = $1 AND d.user_id = $2
+       ORDER BY d.created_at DESC LIMIT 20`,
       [row.id, req.user!.id],
     )
     res.json({
@@ -395,120 +452,13 @@ portfolioRouter.get('/api/portfolios/:id/deployments', async (req, res, next) =>
         url: d.url,
         status: d.status,
         error: d.error,
-        cfDeploymentId: d.cf_deployment_id,
+        fileCount: Number(d.file_count) || 0,
+        bytes: Number(d.bytes) || 0,
+        kind: d.kind,
+        active: Boolean(d.active),
         createdAt: d.created_at,
       })),
     })
-  } catch (err) {
-    next(err)
-  }
-})
-
-const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$/
-
-portfolioRouter.get('/api/portfolios/:id/domains', async (req, res, next) => {
-  try {
-    const row = await loadPortfolio(req.user!.id, req.params.id)
-    if (!row) {
-      fail(res, 404, 'Portfolio not found')
-      return
-    }
-    const result = await pool.query(
-      'SELECT domain, status, created_at FROM custom_domains WHERE portfolio_id = $1 AND user_id = $2 ORDER BY created_at ASC',
-      [row.id, req.user!.id],
-    )
-    if (req.query.refresh === '1' && row.cf_project_name && row.published_url) {
-      for (const domain of result.rows) {
-        if (domain.status === 'active') continue
-        try {
-          const state = await getCustomDomain(row, domain.domain)
-          await pool.query('UPDATE custom_domains SET status = $1, updated_at = now() WHERE portfolio_id = $2 AND domain = $3', [
-            state.status,
-            row.id,
-            domain.domain,
-          ])
-          domain.status = state.status
-        } catch {
-          // leave the stored status when Cloudflare cannot be reached
-        }
-      }
-    }
-    res.json({
-      domains: result.rows.map((d) => ({ domain: d.domain, status: d.status, createdAt: d.created_at })),
-      requiredRecords: row.published_url
-        ? [{ type: 'CNAME', name: '@', value: row.published_url.replace('https://', '') }]
-        : [],
-    })
-  } catch (err) {
-    next(err)
-  }
-})
-
-portfolioRouter.post('/api/portfolios/:id/domains', async (req, res, next) => {
-  try {
-    const row = await loadPortfolio(req.user!.id, req.params.id)
-    if (!row) {
-      fail(res, 404, 'Portfolio not found')
-      return
-    }
-    const sub = await getSubscription(req.user!.id)
-    if (!isPro(sub)) {
-      fail(res, 402, 'Custom domains are part of Staticfolio Pro.')
-      return
-    }
-    if (!row.published_url) {
-      fail(res, 409, 'Publish your portfolio before connecting a custom domain.')
-      return
-    }
-    const domain = typeof req.body?.domain === 'string' ? req.body.domain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '') : ''
-    if (!DOMAIN_RE.test(domain)) {
-      fail(res, 400, 'Enter a valid domain, for example www.yourname.com')
-      return
-    }
-    const taken = await pool.query('SELECT 1 FROM custom_domains WHERE domain = $1 AND user_id <> $2', [domain, req.user!.id])
-    if (taken.rowCount) {
-      fail(res, 409, 'That domain is already connected to another portfolio.')
-      return
-    }
-    const state = await addCustomDomain(row, domain)
-    await pool.query(
-      `INSERT INTO custom_domains (id, portfolio_id, user_id, domain, status) VALUES ($1,$2,$3,$4,$5)
-       ON CONFLICT (portfolio_id, domain) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`,
-      [crypto.randomUUID(), row.id, req.user!.id, domain, state.status],
-    )
-    res.status(201).json({ domain: { domain, status: state.status } })
-  } catch (err) {
-    if (err instanceof CloudflareError) {
-      fail(res, err.status, err.message)
-      return
-    }
-    next(err)
-  }
-})
-
-portfolioRouter.delete('/api/portfolios/:id/domains/:domain', async (req, res, next) => {
-  try {
-    const row = await loadPortfolio(req.user!.id, req.params.id)
-    if (!row) {
-      fail(res, 404, 'Portfolio not found')
-      return
-    }
-    const domain = String(req.params.domain).toLowerCase()
-    if (!DOMAIN_RE.test(domain)) {
-      fail(res, 400, 'Invalid domain')
-      return
-    }
-    try {
-      await deleteCustomDomain(row, domain)
-    } catch (err) {
-      if (!(err instanceof CloudflareError)) throw err
-    }
-    await pool.query('DELETE FROM custom_domains WHERE portfolio_id = $1 AND user_id = $2 AND domain = $3', [
-      row.id,
-      req.user!.id,
-      domain,
-    ])
-    res.json({ ok: true })
   } catch (err) {
     next(err)
   }

@@ -78,7 +78,7 @@ export function AppShell() {
                   <div className="absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-[12px] border border-line bg-surface p-1.5 shadow-[0_20px_50px_rgba(11,13,16,0.14)] animate-fade">
                     <div className="px-3 py-2.5">
                       <p className="truncate text-[13px] font-medium">{data?.user?.name || 'Staticfolio user'}</p>
-                      <p className="truncate text-[11.5px] text-muted">{data?.user?.email || 'Signed in with Cloudflare'}</p>
+                      <p className="truncate text-[11.5px] text-muted">{data?.user?.email || 'Signed in'}</p>
                     </div>
                     <div className="my-1 h-px bg-line" />
                     <Link

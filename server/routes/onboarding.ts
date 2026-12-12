@@ -7,6 +7,7 @@ import { applyTemplate, createDocument, isSampleContent, normalizeDocument } fro
 import { getProfession, isProfessionId } from '../../shared/portfolio/professions'
 import { isTemplateId, templatesForProfession } from '../../shared/portfolio/templates'
 import { serializePortfolio } from './portfolios'
+import { assignSuggestedUsername } from '../username'
 import { rateLimit } from '../rate-limit'
 import type { PortfolioDocument, SectionId } from '../../shared/portfolio/types'
 
@@ -199,6 +200,7 @@ onboardingRouter.post(
               req.user!.id,
             ],
           )
+          await assignSuggestedUsername(req.user!.id, answers.profile.name, answers.profile.email)
           res.json({ portfolio: serializePortfolio(updated.rows[0], true), professionId: profession.id })
           return
         }
@@ -219,6 +221,7 @@ onboardingRouter.post(
          VALUES ($1,$2,$3,$4,$5,$6,true) RETURNING *`,
         [id, req.user!.id, portfolioName, JSON.stringify(document), templateId, profession.id],
       )
+      await assignSuggestedUsername(req.user!.id, answers.profile.name, answers.profile.email)
       res.status(201).json({ portfolio: serializePortfolio(inserted.rows[0], true), professionId: profession.id })
     } catch (err) {
       next(err)

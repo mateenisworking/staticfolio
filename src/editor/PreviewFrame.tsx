@@ -8,11 +8,14 @@ export type Device = 'desktop' | 'tablet' | 'mobile'
 export function PreviewFrame({
   doc,
   device,
+  address,
   onSelectSection,
   refreshKey,
 }: {
   doc: PortfolioDocument
   device: Device
+  /** The public address shown in the browser chrome. */
+  address?: string
   onSelectSection: (section: SectionId) => void
   refreshKey: number
 }) {
@@ -62,7 +65,7 @@ export function PreviewFrame({
           <span className="h-2 w-2 rounded-full bg-[#e4e7ec]" />
           <span className="h-2 w-2 rounded-full bg-[#e4e7ec]" />
           <span className="mx-auto truncate font-mono text-[10px] text-faint">
-            {doc.content.profile.name ? `${doc.content.profile.name.toLowerCase().replace(/\s+/g, '-')}.pages.dev` : 'preview'}
+            {address || 'Your portfolio address'}
           </span>
           <span className="w-10" aria-hidden="true" />
         </div>

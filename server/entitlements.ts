@@ -1,10 +1,13 @@
 import { pool, type SubscriptionRow } from './db'
+import { config } from './env'
 
 export interface Entitlements {
   plan: 'free' | 'pro'
   status: string
   maxPortfolios: number
-  customDomains: boolean
+  /** Publishing limits, configurable with PLAN_* environment variables. */
+  maxSiteBytes: number
+  maxSiteFiles: number
   branding: boolean
   currentPeriodEnd: string | null
 }
@@ -27,7 +30,8 @@ export function entitlementsFor(sub: SubscriptionRow | null): Entitlements {
     plan: pro ? 'pro' : 'free',
     status: sub?.status ?? 'inactive',
     maxPortfolios: pro ? Number.MAX_SAFE_INTEGER : FREE_MAX_PORTFOLIOS,
-    customDomains: pro,
+    maxSiteBytes: pro ? config.limits.proSiteBytes : config.limits.freeSiteBytes,
+    maxSiteFiles: config.limits.maxSiteFiles,
     branding: !pro,
     currentPeriodEnd: sub?.current_period_end ?? null,
   }

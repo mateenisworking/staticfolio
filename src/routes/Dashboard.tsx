@@ -60,10 +60,6 @@ export function Dashboard() {
   }, [load])
 
   useEffect(() => {
-    if (params.get('connected') === '1') {
-      toast.success('Cloudflare connected. You can publish now.')
-      void refresh()
-    }
     if (params.get('billing') === 'success') {
       toast.success('Subscription active — welcome to Pro.')
       void refresh()
@@ -272,7 +268,7 @@ export function Dashboard() {
                         rel="noopener noreferrer"
                         className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-ink-2 hover:text-accent"
                       >
-                        {hostOf(primary.customDomainStatus === 'active' && primary.customDomain ? primary.customDomain : primary.publishedUrl)}
+                        {hostOf(primary.publishedUrl)}
                       </a>
                       <ExternalLink size={11} className="text-faint" />
                     </div>
@@ -290,12 +286,12 @@ export function Dashboard() {
                     </Link>
                   </>
                 )}
-                {!data?.cloudflare.connected && (
+                {!data?.user?.username && (
                   <p className="mt-3 text-[11px] leading-relaxed text-faint">
-                    Publishing needs a one-time Cloudflare connection.{' '}
-                    <a href="/api/auth/cloudflare/start" className="font-medium text-accent hover:underline">
-                      Connect
-                    </a>
+                    Choose your portfolio address before publishing.{' '}
+                    <Link to={`/publish/${primary?.id}`} className="font-medium text-accent hover:underline">
+                      Set your address
+                    </Link>
                   </p>
                 )}
               </section>

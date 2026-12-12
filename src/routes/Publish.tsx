@@ -7,21 +7,18 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
-  Cloud,
   CloudUpload,
   ExternalLink,
-  Globe,
   History,
   Loader2,
   Pencil,
-  RefreshCw,
-  Trash2,
+  RotateCcw,
 } from 'lucide-react'
 import { api, errorMessage, ApiError } from '@/lib/api'
 import { useSession } from '@/lib/session'
-import { formatDate, hostOf, timeAgo } from '@/lib/utils'
+import { formatDate, timeAgo } from '@/lib/utils'
 import { StatusPill } from '@/components/ui'
-import { LabeledInput } from '@/components/Fields'
+import { PortfolioAddress } from '@/components/PortfolioAddress'
 import type { PortfolioSummary } from '@shared/portfolio/types'
 
 interface Deployment {
@@ -29,23 +26,14 @@ interface Deployment {
   url: string | null
   status: string
   error: string | null
-  cfDeploymentId: string | null
+  fileCount: number
+  bytes: number
+  kind: string
+  active: boolean
   createdAt: string
 }
 
-interface Domain {
-  domain: string
-  status: string
-  createdAt?: string
-}
-
 type PortfolioDetail = PortfolioSummary
-
-function domainTone(status: string) {
-  if (status === 'active') return 'success' as const
-  if (status === 'pending' || status === 'initializing') return 'warning' as const
-  return 'neutral' as const
-}
 
 function SectionHeading({
   icon,
@@ -74,19 +62,30 @@ function SectionHeading({
   )
 }
 
+function formatBytes(bytes: number): string {
+  if (!bytes) return '—'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function publishMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    const code = (err.payload as { code?: string } | null)?.code
+    if (code === 'USERNAME_REQUIRED' || code === 'ADDRESS_REQUIRED') return 'Choose your portfolio address before publishing.'
+    if (err.status === 402 || err.status === 409) return err.message
+  }
+  return 'Something went wrong while publishing. Please try again.'
+}
+
 export function Publish() {
   const { id } = useParams<{ id: string }>()
   const { data, refresh } = useSession()
   const [portfolio, setPortfolio] = useState<PortfolioDetail | null>(null)
   const [deployments, setDeployments] = useState<Deployment[]>([])
-  const [domains, setDomains] = useState<Domain[]>([])
-  const [dnsRecords, setDnsRecords] = useState<{ type: string; name: string; value: string }[]>([])
   const [publishing, setPublishing] = useState(false)
-  const [publishStep, setPublishStep] = useState('')
   const [publishError, setPublishError] = useState('')
-  const [domainInput, setDomainInput] = useState('')
-  const [domainBusy, setDomainBusy] = useState(false)
-  const [checking, setChecking] = useState(false)
+  const [busyRollback, setBusyRollback] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
   const [sampleContent, setSampleContent] = useState(false)
 
@@ -112,94 +111,45 @@ export function Publish() {
     }
   }, [id])
 
-  const loadDomains = useCallback(
-    async (refreshStatus = false) => {
-      if (!id) return
-      try {
-        const res = await api.get<{ domains: Domain[]; requiredRecords: { type: string; name: string; value: string }[] }>(
-          `/api/portfolios/${id}/domains${refreshStatus ? '?refresh=1' : ''}`,
-        )
-        setDomains(res.domains)
-        setDnsRecords(res.requiredRecords)
-      } catch {
-        /* domain listing requires a published site */
-      }
-    },
-    [id],
-  )
-
   useEffect(() => {
     void load()
     void loadDeployments()
-    void loadDomains()
-  }, [load, loadDeployments, loadDomains])
+  }, [load, loadDeployments])
 
-  const connected = data?.cloudflare.connected
-  const isPro = data?.entitlements?.plan === 'pro'
+  const username = data?.user?.username ?? null
+  const publishingConfigured = data?.publishingConfigured !== false
 
   async function publish() {
     if (!id) return
     setPublishing(true)
     setPublishError('')
-    setPublishStep('Preparing your portfolio…')
     try {
-      const res = await api.post<{ deployment: { url: string; fileCount: number }; portfolio: PortfolioDetail }>(
-        `/api/portfolios/${id}/deploy`,
-      )
-      setPublishStep('Live')
+      const res = await api.post<{ deployment: Deployment; portfolio: PortfolioDetail }>(`/api/portfolios/${id}/deploy`)
       setPortfolio((prev) => (prev ? { ...prev, ...res.portfolio } : res.portfolio))
       toast.success('Your portfolio is live')
       await loadDeployments()
-      await loadDomains()
       await refresh()
     } catch (err) {
-      const message = errorMessage(err)
-      setPublishError(message)
-      if (err instanceof ApiError && err.status === 409) {
-        toast.error('Connect Cloudflare before publishing')
-      } else {
-        toast.error(message)
-      }
+      setPublishError(publishMessage(err))
       await loadDeployments()
     } finally {
       setPublishing(false)
-      setPublishStep('')
     }
   }
 
-  async function connectDomain() {
+  async function restore(deploymentId: string) {
     if (!id) return
-    setDomainBusy(true)
+    setBusyRollback(deploymentId)
     try {
-      await api.post(`/api/portfolios/${id}/domains`, { domain: domainInput })
-      setDomainInput('')
-      toast.success('Domain added — Cloudflare is verifying it')
-      await loadDomains()
+      const res = await api.post<{ portfolio: PortfolioDetail }>(`/api/portfolios/${id}/rollback`, { deploymentId })
+      setPortfolio((prev) => (prev ? { ...prev, ...res.portfolio } : res.portfolio))
+      toast.success('That version is live again')
+      await loadDeployments()
+      await refresh()
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
-      setDomainBusy(false)
-    }
-  }
-
-  async function removeDomain(domain: string) {
-    if (!id) return
-    try {
-      await api.delete(`/api/portfolios/${id}/domains/${encodeURIComponent(domain)}`)
-      setDomains((prev) => prev.filter((d) => d.domain !== domain))
-      toast.success('Domain removed')
-    } catch (err) {
-      toast.error(errorMessage(err))
-    }
-  }
-
-  async function checkDomains() {
-    setChecking(true)
-    try {
-      await loadDomains(true)
-      toast('Domain status refreshed from Cloudflare')
-    } finally {
-      setChecking(false)
+      setBusyRollback(null)
     }
   }
 
@@ -222,7 +172,8 @@ export function Publish() {
   }
 
   const published = Boolean(portfolio.publishedUrl)
-  const failed = deployments.find((d) => d.status === 'failed')
+  const activeDeployment = deployments.find((deployment) => deployment.active)
+  const failed = deployments.find((deployment) => deployment.status === 'failed')
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-5 py-10 md:px-8 md:py-14">
@@ -241,14 +192,14 @@ export function Publish() {
           </Link>
           {portfolio.publishedUrl && (
             <a href={portfolio.publishedUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
-              <ExternalLink size={13} /> Visit site
+              <ExternalLink size={13} /> View your website
             </a>
           )}
         </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <section className="card p-5 md:p-6">
             <SectionHeading
               icon={<CloudUpload size={18} />}
@@ -268,11 +219,11 @@ export function Publish() {
                   rel="noopener noreferrer"
                   className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-ink-2 hover:text-accent"
                 >
-                  {hostOf(portfolio.publishedUrl)}
+                  {portfolio.publishedUrl.replace(/^https?:\/\//, '')}
                 </a>
                 <button
                   onClick={() => {
-                    navigator.clipboard.writeText(portfolio.publishedUrl || '').then(() => toast('URL copied'))
+                    navigator.clipboard.writeText(portfolio.publishedUrl || '').then(() => toast('Link copied'))
                   }}
                   className="rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
                 >
@@ -281,14 +232,15 @@ export function Publish() {
               </div>
             )}
 
-            {!connected && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-warning/30 bg-warning-soft px-3.5 py-3">
-                <p className="text-[12px] leading-snug text-warning">
-                  Connect Cloudflare once to put your portfolio online. You approve the access yourself.
-                </p>
-                <a href="/api/auth/cloudflare/start" className="btn btn-sm bg-warning text-white hover:opacity-90">
-                  <Cloud size={13} /> Connect
-                </a>
+            {!username && (
+              <div className="mt-4 flex gap-2.5 rounded-[10px] border border-warning/30 bg-warning-soft px-3.5 py-3 text-[12px] text-warning">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-medium">Choose your portfolio address first.</p>
+                  <p className="mt-0.5 leading-snug">
+                    Add the link you want people to visit, then publish.
+                  </p>
+                </div>
               </div>
             )}
 
@@ -314,94 +266,27 @@ export function Publish() {
                 <div>
                   <p className="font-medium">Publishing failed</p>
                   <p className="mt-0.5 leading-snug">{publishError}</p>
-                  {/authorization|token|permission/i.test(publishError) && (
-                    <a href="/api/auth/cloudflare/start" className="mt-1.5 inline-block font-medium underline">
-                      Reconnect Cloudflare
-                    </a>
-                  )}
                 </div>
               </div>
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-              <button onClick={publish} disabled={publishing || !connected} className="btn btn-accent">
+              <button
+                onClick={publish}
+                disabled={publishing || !username}
+                className="btn btn-accent disabled:cursor-not-allowed"
+              >
                 {publishing ? <Loader2 size={15} className="animate-spin" /> : <CloudUpload size={15} />}
-                {publishing ? publishStep || 'Publishing…' : published ? 'Publish changes' : 'Publish portfolio'}
+                {publishing ? 'Publishing your portfolio…' : published ? 'Publish changes' : 'Publish portfolio'}
               </button>
               <span className="text-[11.5px] text-muted">
-                {connected ? 'You can publish as often as you like.' : 'Connect Cloudflare to publish.'}
+                {!publishingConfigured
+                  ? 'Publishing is temporarily unavailable. Please try again later.'
+                  : !username
+                    ? 'Choose your portfolio address to publish.'
+                    : 'You can publish as often as you like.'}
               </span>
             </div>
-          </section>
-
-          <section className="card p-5 md:p-6">
-            <SectionHeading
-              icon={<Globe size={18} />}
-              title="Custom domain"
-              description="Serve your portfolio from your own domain."
-              trailing={!isPro ? <StatusPill tone="accent">Pro</StatusPill> : undefined}
-            />
-
-            {!isPro ? (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-surface-2 px-3.5 py-3">
-                <p className="text-[12px] text-ink-2">Custom domains are included with Staticfolio Pro.</p>
-                <Link to="/settings" className="btn btn-accent btn-sm">Upgrade</Link>
-              </div>
-            ) : !published ? (
-              <p className="mt-5 rounded-[10px] border border-dashed border-line px-3.5 py-3 text-[12px] text-muted">
-                Publish your portfolio first, then connect a domain.
-              </p>
-            ) : (
-              <>
-                <div className="mt-5 flex flex-wrap items-end gap-2">
-                  <LabeledInput
-                    label="Domain"
-                    value={domainInput}
-                    onChange={(e) => setDomainInput(e.target.value)}
-                    placeholder="www.yourname.com"
-                    className="min-w-[220px] flex-1"
-                  />
-                  <button onClick={connectDomain} disabled={domainBusy || !domainInput.trim()} className="btn btn-primary btn-sm">
-                    {domainBusy ? <Loader2 size={13} className="animate-spin" /> : null} Connect domain
-                  </button>
-                </div>
-
-                {domains.length > 0 && (
-                  <div className="mt-4 flex flex-col gap-2">
-                    {domains.map((domain) => (
-                      <div key={domain.domain} className="rounded-[10px] border border-line px-3 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{domain.domain}</span>
-                          <StatusPill tone={domainTone(domain.status)}>{domain.status}</StatusPill>
-                          <button
-                            onClick={() => removeDomain(domain.domain)}
-                            className="rounded-full p-1.5 text-faint hover:bg-danger-soft hover:text-danger"
-                            aria-label={`Remove ${domain.domain}`}
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </div>
-                        {domain.status !== 'active' && dnsRecords.length > 0 && (
-                          <div className="mt-2 rounded-md border border-line bg-surface-2 p-2.5 font-mono text-[10.5px] text-muted">
-                            {dnsRecords.map((record) => (
-                              <p key={record.type}>
-                                {record.type} &nbsp;{record.name} &nbsp;→&nbsp; {record.value}
-                              </p>
-                            ))}
-                            <p className="mt-1 font-sans text-[10.5px] leading-snug text-faint">
-                              Add this record at your DNS provider. Cloudflare verifies the domain automatically.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                    <button onClick={checkDomains} disabled={checking} className="btn btn-ghost btn-sm self-start">
-                      <RefreshCw size={12} className={checking ? 'animate-spin' : ''} /> Check domain status
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
           </section>
 
           <section className="card p-5 md:p-6">
@@ -417,22 +302,38 @@ export function Publish() {
                 {deployments.map((deployment) => (
                   <div key={deployment.id} className="flex flex-wrap items-center gap-2.5 py-2.5">
                     <StatusPill tone={deployment.status === 'success' ? 'success' : 'danger'}>
-                      {deployment.status === 'success' ? 'Success' : 'Failed'}
+                      {deployment.status === 'success' ? (deployment.active ? 'Current' : 'Success') : 'Failed'}
                     </StatusPill>
+                    {deployment.kind === 'rollback' && <span className="text-[10.5px] uppercase tracking-[0.08em] text-faint">Restored</span>}
                     <span className="text-[12px] text-ink-2">{formatDate(deployment.createdAt)}</span>
-                    {deployment.url ? (
+                    {deployment.status === 'success' && (
+                      <span className="text-[11px] text-faint">
+                        {deployment.fileCount} files · {formatBytes(deployment.bytes)}
+                      </span>
+                    )}
+                    {deployment.status === 'success' && deployment.url ? (
                       <a
                         href={deployment.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="ml-auto inline-flex items-center gap-1 font-mono text-[10.5px] text-muted hover:text-accent"
                       >
-                        {hostOf(deployment.url)} <ArrowUpRight size={10} />
+                        Open <ArrowUpRight size={10} />
                       </a>
                     ) : (
-                      <span className="ml-auto max-w-[60%] truncate text-[11px] text-danger" title={deployment.error || ''}>
+                      <span className="ml-auto max-w-[50%] truncate text-[11px] text-danger" title={deployment.error || ''}>
                         {deployment.error}
                       </span>
+                    )}
+                    {deployment.status === 'success' && !deployment.active && deployment.fileCount > 0 && (
+                      <button
+                        onClick={() => restore(deployment.id)}
+                        disabled={busyRollback !== null}
+                        className="btn btn-quiet btn-sm"
+                      >
+                        {busyRollback === deployment.id ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />}
+                        Restore
+                      </button>
                     )}
                   </div>
                 ))}
@@ -441,18 +342,27 @@ export function Publish() {
           </section>
         </div>
 
-        <aside className="flex flex-col gap-5">
+        <aside className="flex min-w-0 flex-col gap-5">
+          <section className="card p-5">
+            <SectionHeading
+              icon={<CheckCircle2 size={18} />}
+              title="Your portfolio address"
+              description="The link people will use to see your work."
+            />
+            <PortfolioAddress current={username} className="mt-5" />
+          </section>
+
           <section className="card p-5">
             <h2 className="font-display text-[14px] font-semibold tracking-[-0.01em]">Before you publish</h2>
             <ul className="mt-4 space-y-3.5 text-[12px]">
               <li className="flex gap-2.5">
-                <span className={connected ? 'text-success' : 'text-warning'}>
-                  {connected ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+                <span className={username ? 'text-success' : 'text-warning'}>
+                  {username ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
                 </span>
                 <span>
-                  <strong className="font-medium">Cloudflare connected</strong>
+                  <strong className="font-medium">Your portfolio address</strong>
                   <span className="mt-0.5 block text-[11px] text-muted">
-                    {connected ? 'Ready to publish' : 'Required to put your portfolio online'}
+                    {username ? 'Ready to share' : 'Choose the link you want people to visit'}
                   </span>
                 </span>
               </li>
@@ -463,15 +373,13 @@ export function Publish() {
                 <span>
                   <strong className="font-medium">Your work, reviewed</strong>
                   <span className="mt-0.5 block text-[11px] text-muted">
-                    {sampleContent
-                      ? 'Sample projects are still in place.'
-                      : 'Check that names, projects and links are yours.'}
+                    {sampleContent ? 'Sample projects are still in place.' : 'Check that names, projects and links are yours.'}
                   </span>
                 </span>
               </li>
               <li className="flex gap-2.5">
                 <span className={portfolio.publishedUrl ? 'text-success' : 'text-muted'}>
-                  {portfolio.publishedUrl ? <Check size={14} /> : <Check size={14} />}
+                  <Check size={14} />
                 </span>
                 <span>
                   <strong className="font-medium">Search and sharing</strong>
@@ -486,9 +394,14 @@ export function Publish() {
           <section className="card p-5">
             <h2 className="font-display text-[14px] font-semibold tracking-[-0.01em]">Publish whenever you like</h2>
             <p className="mt-2 text-[12px] leading-relaxed text-muted">
-              Every publish updates your live portfolio. Previous versions stay in the history, so you can always see
-              when something changed.
+              Every publish updates your live portfolio. Previous versions stay in the history, so you can restore one
+              at any time.
             </p>
+            {activeDeployment && (
+              <p className="mt-3 border-t border-line pt-3 text-[11px] text-faint">
+                Current version · {activeDeployment.fileCount} files · {formatBytes(activeDeployment.bytes)}
+              </p>
+            )}
           </section>
 
           {failed && (
