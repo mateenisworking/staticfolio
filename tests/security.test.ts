@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import crypto from 'node:crypto'
 import { decryptSecret, encryptSecret, pkcePair } from '../server/crypto'
 import { verifyWebhookSignature } from '../server/billing'
-import { buildAuthorizationUrl, projectNameFor } from '../server/cloudflare'
+import { buildAuthorizationUrl } from '../server/identity'
 import { createZip } from '../server/zip'
 import { signValue, verifySigned } from '../server/env'
 
@@ -30,8 +30,8 @@ describe('token encryption', () => {
   })
 })
 
-describe('Cloudflare OAuth', () => {
-  it('builds an authorization URL with state and PKCE', () => {
+describe('sign-in identity', () => {
+  it('builds an authorization URL with state and PKCE, and asks for identity only', () => {
     const url = buildAuthorizationUrl('state-123', 'challenge-456')
     expect(url.startsWith('https://dash.cloudflare.com/oauth2/auth?')).toBe(true)
     expect(url).toContain('response_type=code')
@@ -39,13 +39,10 @@ describe('Cloudflare OAuth', () => {
     expect(url).toContain('code_challenge=challenge-456')
     expect(url).toContain('code_challenge_method=S256')
     expect(decodeURIComponent(url)).toContain('/api/auth/cloudflare/callback')
-  })
-
-  it('derives a stable, unique Pages project name', () => {
-    const row = { id: 'abcd1234-0000-4000-8000-000000000000', name: 'Mara Voss', cf_project_name: null } as never
-    expect(projectNameFor(row)).toBe('mara-voss-abcd1234')
-    const existing = { ...row, cf_project_name: 'custom-name' } as never
-    expect(projectNameFor(existing)).toBe('custom-name')
+    // Hosting permissions must never be requested again.
+    expect(decodeURIComponent(url)).not.toContain('pages:write')
+    expect(decodeURIComponent(url)).not.toContain('account:read')
+    expect(decodeURIComponent(url)).not.toContain('offline_access')
   })
 })
 

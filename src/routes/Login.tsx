@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, ArrowRight, Cloud, Loader2, Lock, ShieldCheck } from 'lucide-react'
+import { AlertCircle, ArrowRight, Globe, Loader2, Lock, ShieldCheck } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { useSession } from '@/lib/session'
 import { api, errorMessage } from '@/lib/api'
 
 interface PublicConfig {
-  cloudflareConfigured: boolean
+  signInConfigured: boolean
   billingConfigured: boolean
   devAuthEnabled: boolean
-  oauthScopes: string
+  publishingConfigured: boolean
+  portfolioBaseUrl: string
 }
 
 export function Login() {
@@ -46,7 +47,7 @@ export function Login() {
     }
   }
 
-  const configured = config?.cloudflareConfigured
+  const configured = config?.signInConfigured
 
   return (
     <div className="grid min-h-screen bg-paper lg:grid-cols-[1.05fr_1fr]">
@@ -70,7 +71,7 @@ export function Login() {
         <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-[11px] uppercase tracking-[0.14em] text-white/35">
           <span className="inline-flex items-center gap-2"><ShieldCheck size={13} /> Private by default</span>
           <span className="inline-flex items-center gap-2"><Lock size={13} /> Secure sign-in</span>
-          <span className="inline-flex items-center gap-2"><Cloud size={13} /> Your own address</span>
+          <span className="inline-flex items-center gap-2"><Globe size={13} /> Your own link</span>
         </div>
       </div>
 
@@ -85,7 +86,7 @@ export function Login() {
             <p className="label mb-3">Sign in</p>
             <h1 className="display text-[34px] leading-[1.05] md:text-[38px]">Welcome to Staticfolio.</h1>
             <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
-              Sign in to build and manage your professional portfolio. Publishing connects once to your own account.
+              Sign in to build and manage your professional portfolio. Publishing is included.
             </p>
 
             {error && (
@@ -101,19 +102,15 @@ export function Login() {
                 disabled={busy || (config !== null && !configured)}
                 className="btn btn-accent btn-lg w-full disabled:cursor-not-allowed"
               >
-                {busy ? <Loader2 size={16} className="animate-spin" /> : <Cloud size={16} />}
-                Continue with Cloudflare
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
+                Continue securely
                 <ArrowRight size={15} />
               </button>
 
               {config && !configured && (
                 <div className="rounded-[10px] border border-warning/30 bg-warning-soft px-3.5 py-3 text-[12px] leading-relaxed text-warning">
-                  <p className="font-semibold">Cloudflare sign-in is not configured on this deployment.</p>
-                  <p className="mt-1">
-                    Register an OAuth client in the Cloudflare dashboard and set <code className="font-mono">CLOUDFLARE_CLIENT_ID</code>{' '}
-                    and <code className="font-mono">CLOUDFLARE_CLIENT_SECRET</code>, with the redirect URL{' '}
-                    <code className="font-mono">{window.location.origin}/api/auth/cloudflare/callback</code>.
-                  </p>
+                  <p className="font-semibold">Sign-in is not available right now.</p>
+                  <p className="mt-1">Please try again later, or contact support if it continues.</p>
                 </div>
               )}
 
@@ -126,24 +123,23 @@ export function Login() {
             </div>
 
             <div className="mt-8 rounded-[12px] border border-line bg-surface-2 p-4">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">What Staticfolio will ask for</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">What signing in does</p>
               <ul className="mt-3.5 space-y-2.5 text-[12.5px] text-ink-2">
                 <li className="flex gap-2.5">
                   <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                  <span><strong className="font-medium">Account read</strong> — identify which Cloudflare account to publish to.</span>
+                  <span><strong className="font-medium">Identifies you</strong> so your portfolios stay private to your account.</span>
                 </li>
                 <li className="flex gap-2.5">
                   <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                  <span><strong className="font-medium">Pages write</strong> — create one Pages project and upload your portfolio files.</span>
+                  <span><strong className="font-medium">No hosting setup</strong> — publishing is handled for you.</span>
                 </li>
                 <li className="flex gap-2.5">
                   <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                  <span><strong className="font-medium">Offline access</strong> — keep publishing without signing in every time.</span>
+                  <span><strong className="font-medium">No payment</strong> — start free and upgrade only if you need more.</span>
                 </li>
               </ul>
               <p className="mt-3.5 border-t border-line pt-3 text-[11px] leading-relaxed text-faint">
-                Tokens are stored encrypted and are never sent to your browser. Staticfolio does not request DNS or
-                zone-wide access.
+                You approve access to your basic profile only. Your password is never shared with Staticfolio.
               </p>
             </div>
 

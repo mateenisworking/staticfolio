@@ -6,36 +6,30 @@ export interface SessionUser {
   id: string
   email: string | null
   name: string | null
+  username: string | null
   professionId: string | null
   onboardingCompleted: boolean
-}
-
-export interface CloudflareAccount {
-  id: string
-  name: string
-  expiresAt: string | null
-  scope: string | null
 }
 
 export interface Entitlements {
   plan: 'free' | 'pro'
   status: string
   maxPortfolios: number
-  customDomains: boolean
+  maxSiteBytes: number
+  maxSiteFiles: number
   branding: boolean
   currentPeriodEnd: string | null
 }
 
 export interface SessionData {
   user: SessionUser | null
-  cloudflare: {
-    connected: boolean
-    configured?: boolean
-    accounts: CloudflareAccount[]
-  }
   entitlements: Entitlements | null
   portfolioCount: number
   primaryPortfolioId?: string | null
+  primaryPortfolioUrl?: string | null
+  /** True when portfolio hosting is configured on this deployment. */
+  publishingConfigured?: boolean
+  portfolioBaseUrl?: string
   billingConfigured?: boolean
   priceMonthlyCents?: number
 }
@@ -57,7 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const next = await api.get<SessionData>('/api/me')
       setData(next)
     } catch {
-      setData({ user: null, cloudflare: { connected: false, accounts: [] }, entitlements: null, portfolioCount: 0 })
+      setData({ user: null, entitlements: null, portfolioCount: 0 })
     } finally {
       setLoading(false)
     }

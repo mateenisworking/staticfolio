@@ -137,7 +137,7 @@ export function Landing() {
             </a>
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-[12.5px] text-muted">
-            {['Free to start', 'Designed by profession', 'Your own domain', 'Edit anything later'].map((item) => (
+            {['Free to start', 'Designed by profession', 'Your own link', 'Edit anything later'].map((item) => (
               <span key={item} className="inline-flex items-center gap-1.5">
                 <Check size={13} className="text-accent" /> {item}
               </span>
@@ -352,7 +352,7 @@ export function Landing() {
           <p className="label mb-4">Pricing</p>
           <h2 className="display text-[34px] leading-[1.06] md:text-[48px]">Simple, and only when you need more.</h2>
           <p className="mt-4 text-[14.5px] leading-relaxed text-muted">
-            Start free with one portfolio. Go Pro for unlimited portfolios, custom domains and no Staticfolio badge.
+            Start free with one portfolio. Go Pro for unlimited portfolios, more storage and no Staticfolio badge.
           </p>
         </div>
 
@@ -362,7 +362,7 @@ export function Landing() {
             <p className="display mt-3 text-[42px]">$0</p>
             <p className="mt-1 text-[12.5px] text-muted">Everything you need for one portfolio.</p>
             <ul className="mt-7 flex-1 space-y-2.5 text-[13px] text-ink-2">
-              {['One professional portfolio', 'Every profession design', 'Publishing included', 'Live editor and autosave', 'Your own domain ready'].map((item) => (
+              {['One professional portfolio', 'Every profession design', 'Publishing included', 'Live editor and autosave', 'Your own link ready'].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
                   <Check size={14} className="shrink-0 text-accent" /> {item}
                 </li>
@@ -381,7 +381,7 @@ export function Landing() {
             </p>
             <p className="mt-1 text-[12.5px] text-muted">For people with more than one thing to show.</p>
             <ul className="mt-7 flex-1 space-y-2.5 text-[13px] text-ink-2">
-              {['Additional portfolios', 'Custom domains', 'No Staticfolio badge', 'All future designs', 'Everything in Free'].map((item) => (
+              {['Additional portfolios', 'More portfolio storage', 'No Staticfolio badge', 'All future designs', 'Everything in Free'].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
                   <Check size={14} className="shrink-0 text-accent" /> {item}
                 </li>

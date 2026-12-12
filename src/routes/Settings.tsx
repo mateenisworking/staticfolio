@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowUpRight, Check, Cloud, CreditCard, Loader2, LogOut, ShieldCheck, Unplug } from 'lucide-react'
+import { ArrowUpRight, CreditCard, Globe, Loader2, LogOut } from 'lucide-react'
 import { api, errorMessage } from '@/lib/api'
 import { useSession } from '@/lib/session'
 import { formatDate } from '@/lib/utils'
 import { StatusPill } from '@/components/ui'
+import { PortfolioAddress } from '@/components/PortfolioAddress'
 
 export function Settings() {
   const { data, refresh } = useSession()
   const navigate = useNavigate()
   const [busy, setBusy] = useState<string | null>(null)
-  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
 
   const user = data?.user
-  const accounts = data?.cloudflare.accounts ?? []
   const entitlements = data?.entitlements
   const price = ((data?.priceMonthlyCents ?? 1900) / 100).toFixed(0)
 
@@ -40,20 +39,6 @@ export function Settings() {
     }
   }
 
-  async function disconnect() {
-    setBusy('disconnect')
-    try {
-      await api.delete('/api/cloudflare')
-      await refresh()
-      setConfirmDisconnect(false)
-      toast.success('Cloudflare disconnected')
-    } catch (err) {
-      toast.error(errorMessage(err))
-    } finally {
-      setBusy(null)
-    }
-  }
-
   async function signOut() {
     await api.post('/api/auth/logout').catch(() => undefined)
     await refresh()
@@ -64,7 +49,7 @@ export function Settings() {
     <div className="mx-auto w-full max-w-[880px] px-5 py-10 md:px-8 md:py-14">
       <p className="label mb-3">Settings</p>
       <h1 className="display text-[32px] leading-[1.05] md:text-[42px]">Account & settings</h1>
-      <p className="mt-2.5 text-[13px] text-muted">Manage your identity, connected account and subscription.</p>
+      <p className="mt-2.5 text-[13px] text-muted">Manage your identity, portfolio address and subscription.</p>
 
       <section className="card mt-10 p-5 md:p-6">
         <div className="flex items-start justify-between gap-4">
@@ -82,7 +67,7 @@ export function Settings() {
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          <p className="text-[11.5px] text-muted">Signed in with Cloudflare</p>
+          <p className="text-[11.5px] text-muted">Signed in to your Staticfolio account</p>
           <button onClick={signOut} className="btn btn-ghost btn-sm ml-auto">
             <LogOut size={13} /> Sign out
           </button>
@@ -92,62 +77,19 @@ export function Settings() {
       <section className="card mt-4 p-5 md:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <span
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${
-                accounts.length ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
-              }`}
-            >
-              <Cloud size={18} />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+              <Globe size={18} />
             </span>
             <div>
-              <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em]">Cloudflare</h2>
+              <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em]">Portfolio address</h2>
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">
-                {accounts.length ? 'Connected — your portfolio can be published.' : 'Not connected yet.'}
+                The link people use to visit your portfolio.
               </p>
             </div>
           </div>
-          {accounts.length ? <StatusPill tone="success">Connected</StatusPill> : <StatusPill tone="warning">Action needed</StatusPill>}
+          {user?.username ? <StatusPill tone="success">Live link</StatusPill> : <StatusPill tone="warning">Not set</StatusPill>}
         </div>
-
-        {accounts.length > 0 && (
-          <div className="mt-5 space-y-2">
-            {accounts.map((account) => (
-              <div key={account.id} className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-line bg-surface-2 px-3 py-2.5">
-                <span className="text-[12.5px] font-medium">{account.name}</span>
-                <span className="font-mono text-[10.5px] text-faint">{account.id}</span>
-                {account.expiresAt && <span className="ml-auto text-[10.5px] text-faint">Access renews automatically</span>}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-4 rounded-[10px] border border-line p-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-            <ShieldCheck size={12} /> Permissions Staticfolio holds
-          </p>
-          <ul className="mt-2.5 grid gap-1.5 text-[11.5px] text-ink-2 sm:grid-cols-2">
-            <li className="flex items-center gap-1.5"><Check size={11} className="text-success" /> Account read</li>
-            <li className="flex items-center gap-1.5"><Check size={11} className="text-success" /> Pages write</li>
-            <li className="flex items-center gap-1.5"><Check size={11} className="text-success" /> Offline access</li>
-            <li className="flex items-center gap-1.5"><Check size={11} className="text-success" /> No DNS or zone access</li>
-          </ul>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <a href="/api/auth/cloudflare/start" className="btn btn-ghost btn-sm">
-            <Cloud size={13} /> {accounts.length ? 'Reconnect' : 'Connect Cloudflare'}
-          </a>
-          {accounts.length > 0 &&
-            (confirmDisconnect ? (
-              <button onClick={disconnect} disabled={busy === 'disconnect'} className="btn btn-sm bg-danger text-white">
-                {busy === 'disconnect' ? <Loader2 size={13} className="animate-spin" /> : <Unplug size={13} />} Confirm disconnect
-              </button>
-            ) : (
-              <button onClick={() => setConfirmDisconnect(true)} className="btn btn-ghost btn-sm text-danger hover:border-danger/40">
-                <Unplug size={13} /> Disconnect
-              </button>
-            ))}
-        </div>
+        <PortfolioAddress current={user?.username ?? null} className="mt-5" />
       </section>
 
       <section className="card mt-4 p-5 md:p-6">
@@ -177,7 +119,7 @@ export function Settings() {
             <ul className="mt-3 space-y-1.5 text-[11.5px] text-muted">
               <li>One portfolio</li>
               <li>All templates</li>
-              <li>Cloudflare publishing</li>
+              <li>Publishing included</li>
               <li>Staticfolio badge</li>
             </ul>
           </div>
@@ -188,7 +130,7 @@ export function Settings() {
             </p>
             <ul className="mt-3 space-y-1.5 text-[11.5px] text-ink-2">
               <li>Unlimited portfolios</li>
-              <li>Custom domains</li>
+              <li>More portfolio storage</li>
               <li>No Staticfolio badge</li>
               <li>All future templates</li>
             </ul>
@@ -199,12 +141,7 @@ export function Settings() {
           {!data?.billingConfigured ? (
             <div className="rounded-[10px] border border-warning/30 bg-warning-soft px-3.5 py-3 text-[11.5px] leading-relaxed text-warning">
               <p className="font-semibold">Billing is not connected on this deployment.</p>
-              <p className="mt-1">
-                Add <code className="font-mono">STRIPE_SECRET_KEY</code>, <code className="font-mono">STRIPE_PRICE_ID</code> and{' '}
-                <code className="font-mono">STRIPE_WEBHOOK_SECRET</code>, then point a Stripe webhook at{' '}
-                <code className="font-mono">/api/billing/webhook</code>. Editing and publishing stay available on the free
-                plan until then.
-              </p>
+              <p className="mt-1">Editing and publishing stay available on the free plan until then.</p>
             </div>
           ) : entitlements?.plan === 'pro' ? (
             <button onClick={manage} disabled={busy !== null} className="btn btn-ghost btn-sm">
@@ -221,8 +158,8 @@ export function Settings() {
       <section className="mt-4 rounded-[12px] border border-line bg-surface-2 p-5 md:p-6">
         <h2 className="font-display text-[13.5px] font-semibold tracking-[-0.01em]">About your portfolio</h2>
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-          Your portfolio is published to the account you connected and stays online on your own address. You can keep
-          editing and publish again whenever your work changes.
+          Your portfolio is hosted by Staticfolio and stays online at your own link. You can keep editing and publish
+          again whenever your work changes.
         </p>
       </section>
     </div>

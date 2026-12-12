@@ -8,7 +8,8 @@ import { PreviewFrame, type Device } from '@/editor/PreviewFrame'
 import { DesignPanel, PageSettingsModal, SectionsPanel } from '@/editor/SidePanels'
 import { ContentPanel } from '@/editor/ContentPanel'
 import { Spinner } from '@/components/ui'
-import { cn } from '@/lib/utils'
+import { useSession } from '@/lib/session'
+import { cn, hostOf } from '@/lib/utils'
 import { SECTION_LABELS, type SectionId } from '@shared/portfolio/types'
 
 export function Editor() {
@@ -16,6 +17,10 @@ export function Editor() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const editor = usePortfolioEditor(id)
+  const { data: session } = useSession()
+  const previewAddress = session?.user?.username
+    ? `${hostOf(session.portfolioBaseUrl || '')}/${session.user.username}`
+    : undefined
   const [selected, setSelected] = useState<SectionId>('hero')
   const [tab, setTab] = useState<'content' | 'design'>(params.get('tab') === 'design' ? 'design' : 'content')
   const [device, setDevice] = useState<Device>('desktop')
@@ -198,6 +203,7 @@ export function Editor() {
           <PreviewFrame
             doc={doc}
             device={device}
+            address={previewAddress}
             onSelectSection={(section) => {
               setSelected(section)
               if (window.innerWidth < 1024) setMobilePanel('content')

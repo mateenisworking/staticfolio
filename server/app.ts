@@ -8,7 +8,8 @@ import { authRouter } from './routes/auth'
 import { portfolioRouter } from './routes/portfolios'
 import { onboardingRouter } from './routes/onboarding'
 import { billingRouter, stripeWebhookHandler } from './routes/billing'
-import { CloudflareError } from './cloudflare'
+import { usernameRouter } from './routes/username'
+import { HostingError } from './hosting'
 import { BillingError } from './billing'
 
 export function createApp() {
@@ -39,6 +40,7 @@ export function createApp() {
   app.use(authRouter)
   app.use(portfolioRouter)
   app.use(onboardingRouter)
+  app.use(usernameRouter)
   app.use(billingRouter)
 
   app.use('/api', (_req, res) => {
@@ -56,7 +58,11 @@ export function createApp() {
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    if (err instanceof CloudflareError || err instanceof BillingError) {
+    if (err instanceof HostingError) {
+      res.status(err.status).json({ error: err.message, code: err.code })
+      return
+    }
+    if (err instanceof BillingError) {
       res.status(err.status).json({ error: err.message })
       return
     }

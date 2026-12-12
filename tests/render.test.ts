@@ -20,7 +20,8 @@ describe('static generation', () => {
       expect(result.html).toContain('Made with')
 
       const paths = result.files.map((f) => f.path)
-      expect(paths).toEqual(expect.arrayContaining(['index.html', '404.html', 'favicon.svg', 'robots.txt', '_headers']))
+      expect(paths).toEqual(expect.arrayContaining(['index.html', 'favicon.svg', 'robots.txt']))
+      expect(paths).not.toContain('_headers')
     })
 
     it(`renders every default section of ${template.id}`, () => {

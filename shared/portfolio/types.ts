@@ -228,8 +228,8 @@ export interface PortfolioSummary {
   publishedUrl: string | null
   publishedAt: string | null
   lastDeploymentStatus: string | null
-  customDomain: string | null
-  customDomainStatus: string | null
+  activeDeploymentId?: string | null
+  publicSlug?: string | null
   document?: PortfolioDocument
 }
 

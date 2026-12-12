@@ -121,6 +121,32 @@ WHERE p.id = (
   SELECT id FROM portfolios WHERE user_id = p.user_id ORDER BY created_at ASC LIMIT 1
 )
 AND NOT EXISTS (SELECT 1 FROM portfolios WHERE user_id = p.user_id AND is_primary);
+
+/* Public portfolio namespaces and R2 publishing state. */
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx ON users (lower(username)) WHERE username IS NOT NULL;
+
+ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS public_slug TEXT;
+ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS active_deployment_id UUID;
+CREATE UNIQUE INDEX IF NOT EXISTS portfolios_public_slug_idx ON portfolios(user_id, public_slug) WHERE public_slug IS NOT NULL;
+
+ALTER TABLE deployments ALTER COLUMN provider SET DEFAULT 'r2';
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS version_id TEXT;
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS object_prefix TEXT;
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS file_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS bytes BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS manifest JSONB;
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS previous_deployment_id UUID;
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'publish';
+ALTER TABLE deployments ADD COLUMN IF NOT EXISTS activated_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS portfolio_usage (
+  portfolio_id UUID PRIMARY KEY REFERENCES portfolios(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_count INTEGER NOT NULL DEFAULT 0,
+  bytes BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `
 
 export async function migrate(): Promise<void> {
@@ -156,6 +182,7 @@ export interface UserRow {
   cf_user_id: string | null
   email: string | null
   name: string | null
+  username: string | null
   profession_id: string | null
   onboarding_answers: unknown
   onboarding_completed_at: string | null
@@ -183,10 +210,33 @@ export interface PortfolioRow {
   is_primary: boolean
   revision: number
   cf_project_name: string | null
+  public_slug: string | null
+  active_deployment_id: string | null
   published_url: string | null
   published_at: string | null
   created_at: string
   updated_at: string
+}
+
+export interface DeploymentRow {
+  id: string
+  portfolio_id: string
+  user_id: string
+  provider: string
+  project_name: string
+  cf_deployment_id: string | null
+  version_id: string | null
+  object_prefix: string | null
+  url: string | null
+  status: string
+  error: string | null
+  file_count: number
+  bytes: string | number
+  manifest: unknown
+  previous_deployment_id: string | null
+  kind: string
+  activated_at: string | null
+  created_at: string
 }
 
 export interface SubscriptionRow {
