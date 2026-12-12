@@ -101,18 +101,33 @@ export function EducationEditor({
   )
 }
 
-export function ServicesEditor({ services, onChange }: { services: ServiceItem[]; onChange: (next: ServiceItem[]) => void }) {
+export function ServicesEditor({
+  services,
+  onChange,
+  kind = 'services',
+}: {
+  services: ServiceItem[]
+  onChange: (next: ServiceItem[]) => void
+  kind?: 'services' | 'process'
+}) {
   function update(id: string, partial: Partial<ServiceItem>) {
     onChange(services.map((s) => (s.id === id ? { ...s, ...partial } : s)))
   }
   return (
     <>
-      <PanelIntro title="Services" description="What people can hire you for. Keep each description to a sentence or two." />
+      <PanelIntro
+        title={kind === 'process' ? 'Process' : 'Services'}
+        description={
+          kind === 'process'
+            ? 'How you work, step by step. Each step becomes a numbered stage in process-led designs.'
+            : 'What people can hire you for. Keep each description to a sentence or two.'
+        }
+      />
       <div className="flex flex-col gap-2.5 p-3">
         {services.map((item, index) => (
           <ItemCard
             key={item.id}
-            title={item.title || `Service ${index + 1}`}
+            title={item.title || `${kind === 'process' ? 'Step' : 'Service'} ${index + 1}`}
             onRemove={() => onChange(services.filter((s) => s.id !== item.id))}
           >
             <SmallInput label="Title" value={item.title} onChange={(title) => update(item.id, { title })} placeholder="Brand identity" />
@@ -127,7 +142,7 @@ export function ServicesEditor({ services, onChange }: { services: ServiceItem[]
             />
           </ItemCard>
         ))}
-        <AddRowButton label="Add service" onClick={() => onChange([...services, emptyService()])} />
+        <AddRowButton label={kind === 'process' ? 'Add step' : 'Add service'} onClick={() => onChange([...services, emptyService()])} />
       </div>
     </>
   )

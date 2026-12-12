@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, LayoutList, Palette, PenLine, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePortfolioEditor } from '@/editor/usePortfolioEditor'
@@ -14,9 +14,10 @@ import { SECTION_LABELS, type SectionId } from '@shared/portfolio/types'
 export function Editor() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const editor = usePortfolioEditor(id)
   const [selected, setSelected] = useState<SectionId>('hero')
-  const [tab, setTab] = useState<'content' | 'design'>('content')
+  const [tab, setTab] = useState<'content' | 'design'>(params.get('tab') === 'design' ? 'design' : 'content')
   const [device, setDevice] = useState<Device>('desktop')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [mobilePanel, setMobilePanel] = useState<'sections' | 'content' | null>(null)

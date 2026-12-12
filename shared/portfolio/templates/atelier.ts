@@ -7,9 +7,9 @@ import type { PortfolioTemplate } from './types'
 export const atelier: PortfolioTemplate = {
   id: 'atelier',
   name: 'Atelier',
-  category: 'Design',
-  description: 'An editorial, gallery-quiet layout for design portfolios.',
-  tagline: 'For designers whose work needs room to breathe.',
+  professionId: 'graphic-designer',
+  description: 'An editorial, gallery-quiet layout for identity and print work.',
+  tagline: 'For graphic designers whose work needs room to breathe.',
   tags: ['Design', 'Editorial', 'Light'],
   defaultPalette: 'porcelain',
   defaultFont: 'editorial',

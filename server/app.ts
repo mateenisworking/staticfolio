@@ -6,6 +6,7 @@ import { config } from './env'
 import { attachUser, csrfProtection } from './auth'
 import { authRouter } from './routes/auth'
 import { portfolioRouter } from './routes/portfolios'
+import { onboardingRouter } from './routes/onboarding'
 import { billingRouter, stripeWebhookHandler } from './routes/billing'
 import { CloudflareError } from './cloudflare'
 import { BillingError } from './billing'
@@ -37,6 +38,7 @@ export function createApp() {
   app.use(csrfProtection)
   app.use(authRouter)
   app.use(portfolioRouter)
+  app.use(onboardingRouter)
   app.use(billingRouter)
 
   app.use('/api', (_req, res) => {

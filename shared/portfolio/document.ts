@@ -3,6 +3,7 @@ import {
   SECTION_IDS,
   type PortfolioContent,
   type PortfolioDocument,
+  type ProfessionId,
   type SectionId,
   type SectionSetting,
   type ThemeSettings,
@@ -10,6 +11,7 @@ import {
 import { getTemplate, isTemplateId } from './templates'
 import { getPalette, getFontPair } from './theme'
 import { sampleContent } from './samples'
+import { getProfession, isProfessionId } from './professions'
 
 const LIMITS = {
   short: 120,
@@ -65,6 +67,19 @@ function normalizeContent(input: unknown): PortfolioContent {
     })
     .filter((s) => s.label && s.url)
 
+  const platforms = list(raw.platforms)
+    .map((p, i) => {
+      const item = (p ?? {}) as Record<string, unknown>
+      return {
+        id: id(item.id, `plt${i}`),
+        label: str(item.label, 40),
+        handle: str(item.handle, 60),
+        url: url(item.url),
+        followers: str(item.followers, 30),
+      }
+    })
+    .filter((p) => p.label && p.url)
+
   return {
     profile: {
       name: str(profileRaw.name, 80),
@@ -76,6 +91,7 @@ function normalizeContent(input: unknown): PortfolioContent {
       email: email(profileRaw.email),
       availability: str(profileRaw.availability, 120),
       resumeUrl: url(profileRaw.resumeUrl),
+      showreelUrl: url(profileRaw.showreelUrl),
       socials,
     },
     projects: list(raw.projects).map((p, i) => {
@@ -87,13 +103,15 @@ function normalizeContent(input: unknown): PortfolioContent {
         description: text(item.description, 1200),
         coverImage: url(item.coverImage),
         images: list(item.images)
-          .map((img) => url(img))
+          .map((image) => url(image))
           .filter(Boolean)
           .slice(0, LIMITS.images),
         url: url(item.url),
         videoUrl: url(item.videoUrl),
         date: str(item.date, 40),
         client: str(item.client, 80),
+        metric: str(item.metric, 60),
+        role: str(item.role, 80),
         featured: Boolean(item.featured),
       }
     }),
@@ -140,6 +158,7 @@ function normalizeContent(input: unknown): PortfolioContent {
     certifications: list(raw.certifications)
       .map((a) => str(a, 200))
       .filter(Boolean),
+    platforms,
   }
 }
 
@@ -190,8 +209,13 @@ export function normalizeDocument(input: unknown): PortfolioDocument {
     for (const sectionId of template.defaultSections) enabled.push({ id: sectionId, enabled: true })
   }
 
+  const professionId: ProfessionId = isProfessionId(String(raw.professionId))
+    ? (String(raw.professionId) as ProfessionId)
+    : template.professionId
+
   return {
     schemaVersion: SCHEMA_VERSION,
+    professionId,
     meta: {
       title: str(metaRaw.title, 120) || `${content.profile.name}${content.profile.title ? ` — ${content.profile.title}` : ''}`.trim() || 'Portfolio',
       description: text(metaRaw.description, 300) || content.profile.intro.slice(0, 300),
@@ -206,11 +230,16 @@ export function normalizeDocument(input: unknown): PortfolioDocument {
   }
 }
 
-export function createDocument(templateId: string, options: { sample?: boolean } = {}): PortfolioDocument {
+export function createDocument(
+  templateId: string,
+  options: { sample?: boolean; professionId?: ProfessionId } = {},
+): PortfolioDocument {
   const template = getTemplate(templateId)
+  const profession = getProfession(options.professionId ?? template.professionId)
   const content = options.sample === false ? normalizeContent({}) : sampleContent(template.id)
   const doc: PortfolioDocument = {
     schemaVersion: SCHEMA_VERSION,
+    professionId: profession.id,
     meta: {
       title: `${content.profile.name}${content.profile.title ? ` — ${content.profile.title}` : ''}`,
       description: content.profile.intro,
@@ -226,16 +255,20 @@ export function createDocument(templateId: string, options: { sample?: boolean }
   return doc
 }
 
-/** Switch templates without touching the user's content. */
+/** Switch templates without touching the user's content or profession. */
 export function applyTemplate(doc: PortfolioDocument, templateId: string): PortfolioDocument {
   const template = getTemplate(templateId)
   const current = doc.presentation.sections
-  const sections: SectionSetting[] = []
+  // Adopt the design's intended hierarchy, keeping the user's visibility
+  // choices and any extra sections the new design can also render.
+  const sections: SectionSetting[] = template.defaultSections.map((sectionId) => {
+    const existing = current.find((setting) => setting.id === sectionId)
+    return { id: sectionId, enabled: existing ? existing.enabled : true }
+  })
   for (const setting of current) {
-    if (template.supportedSections.includes(setting.id)) sections.push(setting)
-  }
-  for (const sectionId of template.defaultSections) {
-    if (!sections.some((s) => s.id === sectionId)) sections.push({ id: sectionId, enabled: true })
+    if (template.supportedSections.includes(setting.id) && !sections.some((s) => s.id === setting.id)) {
+      sections.push(setting)
+    }
   }
   return {
     ...doc,
@@ -247,15 +280,22 @@ export function applyTemplate(doc: PortfolioDocument, templateId: string): Portf
   }
 }
 
-/** True while the portfolio still contains the template's untouched demo copy. */
+/**
+ * True while the portfolio still contains the template's untouched demo work.
+ * Onboarding personalises the name and introduction, so the projects are the
+ * honest signal that the sample work has not been replaced yet.
+ */
 export function isSampleContent(doc: PortfolioDocument): boolean {
   const sample = sampleContent(doc.presentation.templateId)
-  return (
-    doc.content.profile.name === sample.profile.name &&
-    doc.content.profile.email === sample.profile.email &&
-    doc.content.projects.length === sample.projects.length &&
-    doc.content.projects.every((p, i) => p.title === sample.projects[i]?.title)
-  )
+  const sampleProjects = sample.projects
+  if (
+    sampleProjects.length > 0 &&
+    doc.content.projects.length === sampleProjects.length &&
+    doc.content.projects.every((p, i) => p.title === sampleProjects[i]?.title)
+  ) {
+    return true
+  }
+  return doc.content.profile.name === sample.profile.name && doc.content.profile.title === sample.profile.title
 }
 
 export function emptyDocument(templateId = 'atelier'): PortfolioDocument {

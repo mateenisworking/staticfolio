@@ -1,4 +1,4 @@
-import type { SectionId } from '../types'
+import type { ProfessionId, SectionId } from '../types'
 import type { ResolvedTheme } from '../theme'
 
 export interface TemplatePreview {
@@ -11,7 +11,8 @@ export interface TemplatePreview {
 export interface PortfolioTemplate {
   id: string
   name: string
-  category: string
+  /** The profession this design was built for. */
+  professionId: ProfessionId
   /** One line shown on the gallery card. */
   description: string
   /** Longer positioning line. */

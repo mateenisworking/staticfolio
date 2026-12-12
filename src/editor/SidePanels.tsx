@@ -9,20 +9,35 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Film,
   GraduationCap,
   GripVertical,
   History,
+  Image,
+  ListOrdered,
   Mail,
   Palette,
+  PenLine,
   Plus,
   Quote,
   Sparkles,
+  Target,
   Trash2,
   User,
+  Users,
+  Video,
+  Workflow,
   Wrench,
 } from 'lucide-react'
-import { SECTION_LABELS, type PortfolioDocument, type SectionId, type ThemeSettings } from '@shared/portfolio/types'
-import { templates } from '@shared/portfolio/templates'
+import {
+  SECTION_LABELS,
+  type PortfolioDocument,
+  type ProfessionId,
+  type SectionId,
+  type ThemeSettings,
+} from '@shared/portfolio/types'
+import { getTemplate, templatesForProfession } from '@shared/portfolio/templates'
+import { getProfession, isProfessionId, professions } from '@shared/portfolio/professions'
 import { fontPairs, getPalette, palettes } from '@shared/portfolio/theme'
 import { cn } from '@/lib/utils'
 import { Modal } from '@/components/Modal'
@@ -30,12 +45,20 @@ import { LabeledInput, LabeledTextArea } from '@/components/Fields'
 
 const sectionIcons: Record<SectionId, typeof User> = {
   hero: User,
+  showreel: Film,
   projects: Briefcase,
+  videos: Video,
+  gallery: Image,
   about: FileText,
   skills: Wrench,
   experience: History,
   education: GraduationCap,
   services: Sparkles,
+  process: ListOrdered,
+  campaigns: Target,
+  writing: PenLine,
+  automations: Workflow,
+  socials: Users,
   testimonials: Quote,
   achievements: Award,
   contact: Mail,
@@ -126,8 +149,8 @@ export function SectionsPanel({
 }) {
   const [adding, setAdding] = useState(false)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
-  const template = templates.find((t) => t.id === doc.presentation.templateId)
-  const supported = template?.supportedSections ?? []
+  const template = getTemplate(doc.presentation.templateId)
+  const supported = template.supportedSections
   const present = new Set(doc.presentation.sections.map((s) => s.id))
   const available = supported.filter((id) => !present.has(id))
 
@@ -210,8 +233,13 @@ export function DesignPanel({
   onTheme: (partial: Partial<ThemeSettings>) => void
   onSwitchTemplate: (id: string) => void
 }) {
-  const template = templates.find((t) => t.id === doc.presentation.templateId)
+  const template = getTemplate(doc.presentation.templateId)
   const theme = doc.presentation.theme
+  const [templateProfession, setTemplateProfession] = useState<ProfessionId>(
+    isProfessionId(template.professionId) ? template.professionId : 'freelancer',
+  )
+  const availableTemplates = useMemo(() => templatesForProfession(templateProfession), [templateProfession])
+  const recommendedForProfession = useMemo(() => new Set(getProfession(templateProfession).templateIds), [templateProfession])
   const recommended = useMemo(() => template?.palettes ?? palettes.map((p) => p.id), [template])
   const allPalettes = useMemo(
     () => [...recommended.map((id) => getPalette(id)), ...palettes.filter((p) => !recommended.includes(p.id))],
@@ -225,15 +253,27 @@ export function DesignPanel({
   return (
     <div className="flex flex-col gap-6 p-3 pb-8">
       <div className="pt-1">
-        <p className="label mb-2 px-1.5">Template</p>
+        <p className="label mb-2 px-1.5">Design</p>
+        <select
+          value={templateProfession}
+          onChange={(event) => setTemplateProfession(event.target.value as ProfessionId)}
+          className="field mb-2 px-2 py-1.5 text-[12px]"
+          aria-label="Browse designs by profession"
+        >
+          {professions.map((profession) => (
+            <option key={profession.id} value={profession.id}>
+              {profession.label}
+            </option>
+          ))}
+        </select>
         <div className="flex flex-col gap-0.5">
-          {templates.map((t) => (
+          {availableTemplates.map((t) => (
             <button
               key={t.id}
               onClick={() => onSwitchTemplate(t.id)}
               className={cn(
                 'flex items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left transition-colors',
-                t.id === template?.id
+                t.id === template.id
                   ? 'border-accent/25 bg-accent-soft'
                   : 'border-transparent hover:border-line hover:bg-surface-2',
               )}
@@ -245,15 +285,18 @@ export function DesignPanel({
                 <span className="h-2 w-2 rounded-full" style={{ background: t.preview.accent }} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12.5px] font-medium">{t.name}</span>
-                <span className="block truncate text-[10.5px] text-muted">{t.category}</span>
+                <span className="flex items-center gap-1.5 truncate text-[12.5px] font-medium">
+                  {t.name}
+                  {recommendedForProfession.has(t.id) && <Sparkles size={10} className="shrink-0 text-accent" />}
+                </span>
+                <span className="block truncate text-[10.5px] text-muted">{t.tagline}</span>
               </span>
-              {t.id === template?.id && <Check size={13} className="text-accent" />}
+              {t.id === template.id && <Check size={13} className="text-accent" />}
             </button>
           ))}
         </div>
         <p className="mt-2 px-1.5 text-[10.5px] leading-relaxed text-faint">
-          Switching keeps your content and re-fits it to the new layout.
+          Switching keeps your content and re-fits it to the new layout. Designs are grouped by profession.
         </p>
       </div>
 

@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import { LogOut, Plus, Settings as SettingsIcon } from 'lucide-react'
+import { LayoutTemplate, LogOut, Plus, Settings as SettingsIcon } from 'lucide-react'
 import { Logo } from './Logo'
 import { useSession } from '@/lib/session'
 import { api } from '@/lib/api'
@@ -37,7 +37,7 @@ export function AppShell() {
             >
               {({ isActive }) => (
                 <>
-                  Portfolios
+                  My portfolio
                   {isActive && <span className="absolute -bottom-[21px] left-0 right-0 h-[2px] bg-accent" />}
                 </>
               )}
@@ -53,7 +53,7 @@ export function AppShell() {
             >
               {({ isActive }) => (
                 <>
-                  Templates
+                  Designs
                   {isActive && <span className="absolute -bottom-[21px] left-0 right-0 h-[2px] bg-accent" />}
                 </>
               )}
@@ -63,9 +63,6 @@ export function AppShell() {
             <span className="hidden rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-muted sm:inline">
               {plan}
             </span>
-            <Link to="/templates" className="btn btn-accent btn-sm">
-              <Plus size={14} /> New portfolio
-            </Link>
             <div className="relative">
               <button
                 onClick={() => setMenuOpen((v) => !v)}
@@ -78,12 +75,26 @@ export function AppShell() {
               {menuOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-                  <div className="absolute right-0 z-20 mt-2 w-60 overflow-hidden rounded-[12px] border border-line bg-surface p-1.5 shadow-[0_20px_50px_rgba(11,13,16,0.14)] animate-fade">
+                  <div className="absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-[12px] border border-line bg-surface p-1.5 shadow-[0_20px_50px_rgba(11,13,16,0.14)] animate-fade">
                     <div className="px-3 py-2.5">
                       <p className="truncate text-[13px] font-medium">{data?.user?.name || 'Staticfolio user'}</p>
                       <p className="truncate text-[11.5px] text-muted">{data?.user?.email || 'Signed in with Cloudflare'}</p>
                     </div>
                     <div className="my-1 h-px bg-line" />
+                    <Link
+                      to="/templates"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink-2 hover:bg-paper-2"
+                    >
+                      <LayoutTemplate size={14} /> Browse designs
+                    </Link>
+                    <Link
+                      to="/templates"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink-2 hover:bg-paper-2"
+                    >
+                      <Plus size={14} /> Create another portfolio
+                    </Link>
                     <Link
                       to="/settings"
                       onClick={() => setMenuOpen(false)}
@@ -109,8 +120,8 @@ export function AppShell() {
       </main>
       <footer className="border-t border-line py-6">
         <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 text-[11.5px] text-muted md:px-8">
-          <span>Staticfolio — your portfolio, your infrastructure.</span>
-          <span>Static sites published to your own Cloudflare Pages account.</span>
+          <span>Staticfolio — your professional home on the internet.</span>
+          <span>One portfolio, designed around your work.</span>
         </div>
       </footer>
     </div>

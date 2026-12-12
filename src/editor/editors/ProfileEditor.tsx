@@ -52,15 +52,78 @@ export function ProfileEditor({
           hint="Shown as a small status line where the template supports it."
         />
         <LabeledInput
-          label="Showreel / résumé link"
+          label="Showreel link (YouTube or Vimeo)"
+          value={profile.showreelUrl}
+          onChange={(e) => onProfile({ showreelUrl: e.target.value })}
+          placeholder="https://vimeo.com/…"
+          hint="Used by cinematic and motion designs as the opening film."
+        />
+        <LabeledInput
+          label="Résumé, media kit or press kit"
           value={profile.resumeUrl}
           onChange={(e) => onProfile({ resumeUrl: e.target.value })}
-          placeholder="https://youtube.com/… or https://…/cv.pdf"
-          hint="Video editors: this drives the Reel template's showreel hero."
+          placeholder="https://…/cv.pdf"
+          hint="Optional. Linked where a design offers a download."
         />
       </PanelSection>
       <PanelSection title="Links" hint="Shown in the hero and contact sections.">
         <SocialsEditor socials={profile.socials} onChange={(socials) => onProfile({ socials })} />
+      </PanelSection>
+    </>
+  )
+}
+
+export function ShowreelEditor({
+  profile,
+  onProfile,
+}: {
+  profile: Profile
+  onProfile: (partial: Partial<Profile>) => void
+}) {
+  return (
+    <>
+      <PanelIntro
+        title="Showreel"
+        description="The film that opens your portfolio. A YouTube or Vimeo link is embedded through a privacy-conscious player."
+      />
+      <PanelSection title="The film">
+        <LabeledInput
+          label="Showreel video URL"
+          value={profile.showreelUrl}
+          onChange={(e) => onProfile({ showreelUrl: e.target.value })}
+          placeholder="https://vimeo.com/76979871"
+          hint="YouTube, Vimeo, Shorts and unlisted links are supported."
+        />
+        <ImageUrlField
+          label="Poster image"
+          value={profile.photoUrl}
+          onChange={(photoUrl) => onProfile({ photoUrl })}
+          hint="The still shown before the reel plays. A 16:9 frame works best."
+        />
+      </PanelSection>
+      <PanelSection title="Credits">
+        <LabeledInput
+          label="Professional title"
+          value={profile.title}
+          maxLength={120}
+          onChange={(e) => onProfile({ title: e.target.value })}
+          placeholder="Film editor & colourist"
+        />
+        <LabeledInput
+          label="Availability"
+          value={profile.availability}
+          maxLength={120}
+          onChange={(e) => onProfile({ availability: e.target.value })}
+          placeholder="Booking from April"
+        />
+        <LabeledTextArea
+          label="Opening line"
+          value={profile.intro}
+          rows={3}
+          maxLength={400}
+          onChange={(e) => onProfile({ intro: e.target.value })}
+          placeholder="What you cut, who you cut it for."
+        />
       </PanelSection>
     </>
   )

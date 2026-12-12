@@ -13,7 +13,6 @@ import {
   Globe,
   History,
   Loader2,
-  Lock,
   Pencil,
   RefreshCw,
   Trash2,
@@ -142,14 +141,14 @@ export function Publish() {
     if (!id) return
     setPublishing(true)
     setPublishError('')
-    setPublishStep('Generating static files…')
+    setPublishStep('Preparing your portfolio…')
     try {
       const res = await api.post<{ deployment: { url: string; fileCount: number }; portfolio: PortfolioDetail }>(
         `/api/portfolios/${id}/deploy`,
       )
       setPublishStep('Live')
       setPortfolio((prev) => (prev ? { ...prev, ...res.portfolio } : res.portfolio))
-      toast.success(`Published ${res.deployment.fileCount} files to Cloudflare Pages`)
+      toast.success('Your portfolio is live')
       await loadDeployments()
       await loadDomains()
       await refresh()
@@ -230,11 +229,11 @@ export function Publish() {
       <div className="flex flex-wrap items-start justify-between gap-5 pb-8">
         <div>
           <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1.5 text-[12px] text-muted transition-colors hover:text-ink">
-            <ArrowLeft size={13} /> All portfolios
+            <ArrowLeft size={13} /> My portfolio
           </Link>
           <p className="label mb-3">Publish</p>
           <h1 className="display text-[32px] leading-[1.05] md:text-[42px]">{portfolio.name}</h1>
-          <p className="mt-2.5 text-[13px] text-muted">Static files deployed to your own Cloudflare Pages project.</p>
+          <p className="mt-2.5 text-[13px] text-muted">Put your portfolio online, and keep it up to date.</p>
         </div>
         <div className="flex gap-2 pt-1">
           <Link to={`/editor/${portfolio.id}`} className="btn btn-ghost btn-sm">
@@ -255,7 +254,7 @@ export function Publish() {
               icon={<CloudUpload size={18} />}
               title={published ? 'Published' : 'Ready to publish'}
               description={
-                published ? `Last published ${timeAgo(portfolio.publishedAt)}` : 'Your portfolio has not been deployed yet.'
+                published ? `Last published ${timeAgo(portfolio.publishedAt)}` : 'Your portfolio is not online yet.'
               }
               trailing={published ? <StatusPill tone="success">Live</StatusPill> : <StatusPill tone="neutral">Draft</StatusPill>}
             />
@@ -285,7 +284,7 @@ export function Publish() {
             {!connected && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-warning/30 bg-warning-soft px-3.5 py-3">
                 <p className="text-[12px] leading-snug text-warning">
-                  Connect your Cloudflare account to publish. Staticfolio only asks for Pages access.
+                  Connect Cloudflare once to put your portfolio online. You approve the access yourself.
                 </p>
                 <a href="/api/auth/cloudflare/start" className="btn btn-sm bg-warning text-white hover:opacity-90">
                   <Cloud size={13} /> Connect
@@ -313,7 +312,7 @@ export function Publish() {
               <div className="mt-4 flex gap-2.5 rounded-[10px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[12px] text-danger">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                 <div>
-                  <p className="font-medium">Deployment failed</p>
+                  <p className="font-medium">Publishing failed</p>
                   <p className="mt-0.5 leading-snug">{publishError}</p>
                   {/authorization|token|permission/i.test(publishError) && (
                     <a href="/api/auth/cloudflare/start" className="mt-1.5 inline-block font-medium underline">
@@ -327,10 +326,10 @@ export function Publish() {
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
               <button onClick={publish} disabled={publishing || !connected} className="btn btn-accent">
                 {publishing ? <Loader2 size={15} className="animate-spin" /> : <CloudUpload size={15} />}
-                {publishing ? publishStep || 'Publishing…' : published ? 'Publish changes' : 'Publish to Cloudflare'}
+                {publishing ? publishStep || 'Publishing…' : published ? 'Publish changes' : 'Publish portfolio'}
               </button>
               <span className="text-[11.5px] text-muted">
-                {connected ? `Target: ${data?.cloudflare.accounts[0]?.name || 'Cloudflare account'}` : 'Cloudflare not connected'}
+                {connected ? 'You can publish as often as you like.' : 'Connect Cloudflare to publish.'}
               </span>
             </div>
           </section>
@@ -408,8 +407,8 @@ export function Publish() {
           <section className="card p-5 md:p-6">
             <SectionHeading
               icon={<History size={18} />}
-              title="Deployments"
-              description="The last 20 deployments for this portfolio."
+              title="Publishing history"
+              description="The last 20 times this portfolio went live."
             />
             {deployments.length === 0 ? (
               <p className="mt-5 text-[12px] text-faint">No deployments yet.</p>
@@ -453,27 +452,31 @@ export function Publish() {
                 <span>
                   <strong className="font-medium">Cloudflare connected</strong>
                   <span className="mt-0.5 block text-[11px] text-muted">
-                    {connected ? data?.cloudflare.accounts[0]?.name : 'Required to deploy'}
+                    {connected ? 'Ready to publish' : 'Required to put your portfolio online'}
+                  </span>
+                </span>
+              </li>
+              <li className="flex gap-2.5">
+                <span className={sampleContent ? 'text-warning' : 'text-accent'}>
+                  {sampleContent ? <AlertTriangle size={14} /> : <Check size={14} />}
+                </span>
+                <span>
+                  <strong className="font-medium">Your work, reviewed</strong>
+                  <span className="mt-0.5 block text-[11px] text-muted">
+                    {sampleContent
+                      ? 'Sample projects are still in place.'
+                      : 'Check that names, projects and links are yours.'}
                   </span>
                 </span>
               </li>
               <li className="flex gap-2.5">
                 <span className={portfolio.publishedUrl ? 'text-success' : 'text-muted'}>
-                  {portfolio.publishedUrl ? <Check size={14} /> : <Lock size={14} />}
+                  {portfolio.publishedUrl ? <Check size={14} /> : <Check size={14} />}
                 </span>
                 <span>
-                  <strong className="font-medium">Static output</strong>
+                  <strong className="font-medium">Search and sharing</strong>
                   <span className="mt-0.5 block text-[11px] text-muted">
-                    One self-contained page, no backend runtime.
-                  </span>
-                </span>
-              </li>
-              <li className="flex gap-2.5">
-                <span className="text-accent"><Check size={14} /></span>
-                <span>
-                  <strong className="font-medium">SEO included</strong>
-                  <span className="mt-0.5 block text-[11px] text-muted">
-                    Title, description, Open Graph and structured data.
+                    Your title, description and link preview are included.
                   </span>
                 </span>
               </li>
@@ -481,14 +484,11 @@ export function Publish() {
           </section>
 
           <section className="card p-5">
-            <h2 className="font-display text-[14px] font-semibold tracking-[-0.01em]">Your site stays yours</h2>
+            <h2 className="font-display text-[14px] font-semibold tracking-[-0.01em]">Publish whenever you like</h2>
             <p className="mt-2 text-[12px] leading-relaxed text-muted">
-              Publishing creates a Cloudflare Pages project in your account. Delete Staticfolio and the site keeps
-              working. You can also download the exact files we deploy.
+              Every publish updates your live portfolio. Previous versions stay in the history, so you can always see
+              when something changed.
             </p>
-            <a href={`/api/portfolios/${portfolio.id}/export`} className="btn btn-ghost btn-sm mt-4">
-              Download static site (.zip)
-            </a>
           </section>
 
           {failed && (
